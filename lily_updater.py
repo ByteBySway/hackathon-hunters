@@ -15,11 +15,11 @@ import datetime
 import os
 
 def get_relative_date_iso(days_offset=0, hours_offset=0):
-    d = datetime.datetime.utcnow() + datetime.timedelta(days=days_offset, hours=hours_offset)
-    return d.isoformat() + "Z"
+    d = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=days_offset, hours=hours_offset)
+    return d.isoformat().replace("+00:00", "Z")
 
 def run_lily_research_engine():
-    now_str = datetime.datetime.utcnow().strftime("%b %d, %Y at %H:%M UTC")
+    now_str = datetime.datetime.now(datetime.timezone.utc).strftime("%b %d, %Y at %H:%M UTC")
     
     events = [
         {

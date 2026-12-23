@@ -149,6 +149,10 @@ body {
   border: 1px solid rgba(51, 65, 85, 0.8);
 }
 
+.glow-gold-text {
+  text-shadow: 0 0 12px rgba(251, 191, 36, 0.4);
+}
+
 /* --- PRISTINE HIGH-FIDELITY PRINT & PDF MEDIA RULES --- */
 @media print {
   html, body {

@@ -5,7 +5,7 @@
 ![Hackathon Hunters Banner](assets/banner.jpg)
 
 [![Live Website](https://img.shields.io/badge/Live%20Radar-hackathon--hunters.vercel.app-0284c7?style=for-the-badge&logo=vercel)](https://hackathon-hunters.vercel.app)
-[![Hourly Auto-Update](https://img.shields.io/badge/Automation-Every%201%20Hour%20(24%2F7)-10b981?style=for-the-badge&logo=github-actions)](https://github.com/ByteBySway/hackathon-hunters/actions)
+[![30-Min Auto-Update](https://img.shields.io/badge/Automation-Every%2030%20Min%20(24%2F7)-10b981?style=for-the-badge&logo=github-actions)](https://github.com/ByteBySway/hackathon-hunters/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-amber.svg?style=for-the-badge)](LICENSE)
 
 **Unbiased, Automated Deep-Research Intelligence for Hackers & Builders Across 10+ Global Platforms**
@@ -19,12 +19,12 @@
 ## ⚡ Core Features
 
 - 🌐 **Multi-Platform Intelligence**: Deep-researches hackathons across **Unstop**, **Devpost**, **Devfolio**, **Microsoft Imagine Cup**, **DoraHacks**, **Lablab.ai**, **ETHGlobal**, **Solana Foundation**, **Kaggle**, and **MLH**.
-- ⏰ **100% Automated 1-Hour Cloud Schedule**: GitHub Actions autonomously runs the research engine every 1 hour, updates the dataset, and triggers instant Vercel re-deployments.
+- ⏰ **100% Automated 30-Min Cloud Schedule**: GitHub Actions autonomously runs the research engine every 30 minutes, validates the dataset, and triggers instant Vercel re-deployments.
 - 🎯 **Deep Intel Dossiers**: Comprehensive breakdown of eligibility, problem statements, track prizes, judge focus areas, compliance rules, and winning playbooks.
-- 📄 **1-Click PDF Dossier Exporter**: Download executive-grade PDF reports with smart page-break protection and 2-column summaries.
+- 📄 **1-Click PDF Dossier Exporter**: Download executive-grade PDF reports with smart page-break protection and printable HTML fallback.
 - ⏱️ **Ticking Countdown Timers**: Live countdowns calculating submission deadlines down to the second.
-- 📋 **Personal Kanban Hunt Board**: Track events from Bookmarked to Applied, Building, Submitted, and Won.
-- 🚀 **Zero-Cache CDN Engine**: Vercel Edge rules ensure your browser always fetches the absolute latest live dataset.
+- 📋 **Interactive Kanban Hunt Board**: Track events from Bookmarked to Applied, Building, Submitted, and Won.
+- 🚀 **Smart Edge Caching Engine**: Vercel Edge rules ensure fresh HTML/data fetches while caching static media assets.
 
 ---
 
@@ -32,12 +32,12 @@
 
 ```mermaid
 graph TD
-    A[1-Hour GitHub Actions Cron] -->|Runs node lily_updater.js| B[Lily Deep-Research Engine]
+    A[30-Min GitHub Actions Cron] -->|Runs node lily_updater.js| B[Lily Deep-Research Engine]
     B -->|Indexes 10+ Global Sources| C[Unstop / Devpost / DoraHacks / Microsoft / ETHGlobal / Solana]
     C -->|Generates JSON Dataset| D[data.js]
-    D -->|Atomic Git Commit| E[GitHub Repository: main]
+    D -->|Validates with npm test| E[GitHub Repository: main]
     E -->|Triggers Webhook| F[Vercel Edge Deployment]
-    F -->|Zero-Cache HTTP Headers| G[Live User Browser: hackathon-hunters.vercel.app]
+    F -->|Zero-Cache Data Headers| G[Live User Browser: hackathon-hunters.vercel.app]
 ```
 
 ---
@@ -51,11 +51,15 @@ hackathon-hunters/
 ├── app.js                       # Client-Side Application Engine & PDF Exporter
 ├── data.js                      # Live Multi-Source Hackathon Dataset
 ├── lily_updater.js              # Multi-Source Deep-Research Aggregator Script
+├── lily_updater.py              # Alternate Python Aggregator Script
+├── scripts/
+│   └── validate.js              # Config, Syntax & Dataset Validation Suite
 ├── package.json                 # Project Metadata & Scripts
-├── vercel.json                  # Vercel Zero-Cache HTTP Header Rules
+├── vercel.json                  # Vercel Routing, Security & Cache Header Rules
+├── LICENSE                      # MIT License
 ├── .github/
 │   └── workflows/
-│       └── lily_auto_update.yml # 1-Hour Automated GitHub Actions Cloud Pipeline
+│       └── lily_auto_update.yml # 30-Min Automated GitHub Actions Cloud Pipeline
 └── assets/
     ├── logo.jpg                 # Brand Logo
     └── banner.jpg               # Hero Banner Image
