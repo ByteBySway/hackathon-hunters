@@ -18,26 +18,25 @@
 
 ## ⚡ Core Features
 
-- 🌐 **Multi-Platform Intelligence**: Deep-researches hackathons across **Unstop**, **Devpost**, **Devfolio**, **Microsoft Imagine Cup**, **DoraHacks**, **Lablab.ai**, **ETHGlobal**, **Solana Foundation**, **Kaggle**, and **MLH**.
-- ⏰ **100% Automated 30-Min Cloud Schedule**: GitHub Actions autonomously runs the research engine every 30 minutes, validates the dataset, and triggers instant Vercel re-deployments.
-- 🎯 **Deep Intel Dossiers**: Comprehensive breakdown of eligibility, problem statements, track prizes, judge focus areas, compliance rules, and winning playbooks.
-- 📄 **1-Click PDF Dossier Exporter**: Download executive-grade PDF reports with smart page-break protection and printable HTML fallback.
-- ⏱️ **Ticking Countdown Timers**: Live countdowns calculating submission deadlines down to the second.
-- 📋 **Interactive Kanban Hunt Board**: Track events from Bookmarked to Applied, Building, Submitted, and Won.
-- 🚀 **Smart Edge Caching Engine**: Vercel Edge rules ensure fresh HTML/data fetches while caching static media assets.
+- **Live Multi-Source Indexing**: Automatically fetches real open and upcoming hackathons from **Devpost**, **Unstop**, and **Devfolio** public APIs (with safe fallback if an upstream source is temporarily unavailable).
+- **Automated 30-Min Cloud Schedule**: GitHub Actions runs [`lily_updater.js`](lily_updater.js) every 30 minutes, validates the dataset with `npm test`, commits changes to `data.js`, and triggers Vercel deployments.
+- **Clean, Fast Interface**: Restrained dark UI with Grid and List views, source/format/theme filters, normalized prize pools (USD/INR/EUR/GBP), keyboard search (`/`), and live ticking countdowns.
+- **Local Tracking Board**: Bookmark events and move them across Bookmarked, Applied, Building, Submitted, and Won/Done — persisted in `localStorage`.
+- **PDF Brief Export**: Generate downloadable PDF briefs via jsPDF with a printable HTML fallback.
+- **Smart Edge Caching**: Vercel serves `index.html` and `data.js` with `no-store` headers while caching static assets.
 
 ---
 
-## 🏗️ Architecture Overview
+## Architecture Overview
 
 ```mermaid
 graph TD
-    A[30-Min GitHub Actions Cron] -->|Runs node lily_updater.js| B[Lily Deep-Research Engine]
-    B -->|Indexes 10+ Global Sources| C[Unstop / Devpost / DoraHacks / Microsoft / ETHGlobal / Solana]
-    C -->|Generates JSON Dataset| D[data.js]
-    D -->|Validates with npm test| E[GitHub Repository: main]
-    E -->|Triggers Webhook| F[Vercel Edge Deployment]
-    F -->|Zero-Cache Data Headers| G[Live User Browser: hackathon-hunters.vercel.app]
+    A["GitHub Actions Cron (*/30 * * * *)"] -->|"node lily_updater.js"| B["Live Aggregator"]
+    B -->|"Public APIs"| C["Devpost · Unstop · Devfolio"]
+    C -->|"Normalize & Deduplicate"| D["data.js"]
+    D -->|"npm test (validate.js)"| E["GitHub main"]
+    E -->|"Auto Deploy"| F["Vercel"]
+    F -->|"Zero-Cache Data Headers"| G["hackathon-hunters.vercel.app"]
 ```
 
 ---
