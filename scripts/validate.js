@@ -1,6 +1,7 @@
 /**
  * Validation script for Hackathon Hunters.
- * Checks JSON configs, local asset references, JS syntax, and data.js schema.
+ * Checks required files, JSON configs, JS syntax, data.js schema + DATA_META,
+ * local HTML asset references, and DOM ID alignment between app.js and index.html.
  */
 
 const fs = require('fs');
@@ -41,12 +42,13 @@ for (const jsFile of ['app.js', 'data.js', 'lily_updater.js']) {
   }
 }
 
-// 4. Validate data.js contents and schema
+// 4. Validate data.js contents, DATA_META, and schema
 try {
   const ctx = { window: {} };
   vm.runInNewContext(fs.readFileSync(path.join(root, 'data.js'), 'utf8'), ctx);
   const events = ctx.window.HACKATHONS_DATA;
   const ticker = ctx.window.LIVE_TICKER_UPDATES;
+  const meta = ctx.window.DATA_META;
 
   if (!Array.isArray(events) || events.length === 0) {
     errors.push('data.js: window.HACKATHONS_DATA must be a non-empty array');
@@ -79,6 +81,15 @@ try {
         errors.push(`data.js: event "${h.id}" has invalid registrationUrl "${h.registrationUrl}"`);
       }
     }
+
+    if (meta) {
+      if (meta.totalCount !== events.length) {
+        errors.push(`data.js: DATA_META.totalCount (${meta.totalCount}) does not match HACKATHONS_DATA.length (${events.length})`);
+      }
+      if (!meta.lastUpdated || Number.isNaN(new Date(meta.lastUpdated).getTime())) {
+        errors.push('data.js: DATA_META.lastUpdated is missing or invalid');
+      }
+    }
   }
 
   if (!Array.isArray(ticker) || ticker.length === 0) {
@@ -95,14 +106,25 @@ try {
   let match;
   while ((match = attrRegex.exec(html)) !== null) {
     const ref = match[1];
-    if (ref === '#' || ref.startsWith('http://') || ref.startsWith('https://') || ref.startsWith('data:')) continue;
+    if (ref === '#' || ref === './' || ref.startsWith('http://') || ref.startsWith('https://') || ref.startsWith('data:')) continue;
     const cleanRef = ref.split('?')[0].split('#')[0];
     if (cleanRef && !fs.existsSync(path.join(root, cleanRef))) {
       errors.push(`index.html references missing local file: "${cleanRef}"`);
     }
   }
+
+  // 6. Verify every getElementById(...) in app.js exists in index.html
+  const appJs = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  const idRegex = /getElementById\(['"]([^'"]+)['"]\)/g;
+  let idMatch;
+  while ((idMatch = idRegex.exec(appJs)) !== null) {
+    const id = idMatch[1];
+    if (!html.includes(`id="${id}"`)) {
+      errors.push(`app.js references missing DOM id "${id}" in index.html`);
+    }
+  }
 } catch (err) {
-  errors.push(`Failed to inspect index.html: ${err.message}`);
+  errors.push(`Failed to inspect index.html/app.js: ${err.message}`);
 }
 
 if (errors.length > 0) {

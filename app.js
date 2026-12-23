@@ -472,7 +472,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
           <!-- Title & organizer -->
           <div class="flex items-start gap-3">
-            <img src="${logoUrl}" alt="" class="w-9 h-9 rounded-lg object-cover bg-zinc-900 border border-zinc-800 shrink-0" loading="lazy" onerror="this.onerror=null;this.src='${FALLBACK_LOGO}'"/>
+            <img src="${logoUrl}" alt="" class="w-9 h-9 rounded-lg object-cover bg-zinc-800/80 ring-1 ring-inset ring-zinc-700/60 shrink-0" loading="lazy" onerror="this.onerror=null;this.src='${FALLBACK_LOGO}'"/>
             <div class="min-w-0 flex-1">
               <button type="button" class="btn-deep-intel text-left w-full">
                 <h3 class="text-sm font-semibold text-zinc-100 hover:text-white leading-snug line-clamp-2">${escapeHtml(h.title)}</h3>
@@ -524,7 +524,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     return `
       <article id="card-${escapeHtml(h.id)}" class="event-card rounded-lg px-4 py-3 flex items-center gap-4">
-        <img src="${logoUrl}" alt="" class="w-8 h-8 rounded-md object-cover bg-zinc-900 border border-zinc-800 shrink-0" loading="lazy" onerror="this.onerror=null;this.src='${FALLBACK_LOGO}'"/>
+        <img src="${logoUrl}" alt="" class="w-8 h-8 rounded-md object-cover bg-zinc-800/80 ring-1 ring-inset ring-zinc-700/60 shrink-0" loading="lazy" onerror="this.onerror=null;this.src='${FALLBACK_LOGO}'"/>
 
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2">
@@ -686,11 +686,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     elements.intelModal.classList.remove('hidden');
     elements.intelModal.classList.add('flex');
+    document.body.classList.add('overflow-hidden');
   }
 
   function closeIntelModal() {
     elements.intelModal.classList.add('hidden');
     elements.intelModal.classList.remove('flex');
+    if (elements.addEventModal.classList.contains('hidden')) {
+      document.body.classList.remove('overflow-hidden');
+    }
   }
 
   function updateModalBookmarkBtnState() {
@@ -706,7 +710,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!h) return;
 
     elements.intelTabBtns.forEach(btn => {
-      if (btn.dataset.tab === state.activeModalTab) {
+      const isSelected = btn.dataset.tab === state.activeModalTab;
+      btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+      if (isSelected) {
         btn.className = 'intel-tab-btn py-2.5 text-xs font-medium border-b-2 border-zinc-100 text-zinc-100 transition-colors shrink-0';
       } else {
         btn.className = 'intel-tab-btn py-2.5 text-xs font-medium border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 transition-colors shrink-0';
@@ -1256,9 +1262,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (show) {
       elements.addEventModal.classList.remove('hidden');
       elements.addEventModal.classList.add('flex');
+      document.body.classList.add('overflow-hidden');
     } else {
       elements.addEventModal.classList.add('hidden');
       elements.addEventModal.classList.remove('flex');
+      if (elements.intelModal.classList.contains('hidden')) {
+        document.body.classList.remove('overflow-hidden');
+      }
     }
   }
 });

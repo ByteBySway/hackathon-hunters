@@ -155,7 +155,7 @@ function uniqueStrings(arr, limit = 6) {
 }
 
 async function fetchDevpost() {
-  const url = 'https://devpost.com/api/hackathons?status[]=open&status[]=upcoming&order_by=prize_amount&per_page=30';
+  const url = 'https://devpost.com/api/hackathons?status[]=open&status[]=upcoming&order_by=prize-amount&per_page=30';
   const json = await fetchJson(url);
   const list = Array.isArray(json.hackathons) ? json.hackathons : [];
   const now = Date.now();

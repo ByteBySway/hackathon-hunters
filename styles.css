@@ -149,6 +149,12 @@ body {
   background: #3f3f46;
 }
 
+/* Keyboard focus visibility */
+:focus-visible {
+  outline: 2px solid #52525b;
+  outline-offset: 2px;
+}
+
 /* Select dropdown polish */
 select {
   color-scheme: dark;

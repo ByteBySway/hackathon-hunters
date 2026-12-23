@@ -5,7 +5,7 @@
   "trailingSlash": false,
   "rewrites": [
     {
-      "source": "/((?!assets/|.*\\..*).*)",
+      "source": "/((?!assets/|favicon\\.ico|robots\\.txt).*)",
       "destination": "/index.html"
     }
   ],
