@@ -18,9 +18,9 @@
 
 ## ⚡ Core Features
 
-- **Live Multi-Source Indexing**: Automatically fetches real open and upcoming hackathons from **Devpost**, **Unstop**, and **Devfolio** public APIs (with safe fallback if an upstream source is temporarily unavailable).
+- **Live 5-Source Indexing**: Automatically fetches real open and upcoming hackathons from **Devpost**, **Unstop**, **Devfolio**, **HackerEarth**, and **HackClub** public APIs (with safe fallback if an upstream source is temporarily unavailable).
 - **Automated Hourly Cloud Schedule**: GitHub Actions runs [`lily_updater.js`](lily_updater.js) every hour at `:17 UTC` (off-peak to reduce GitHub cron throttling), validates the dataset with `npm test`, commits changes to `data.js`, and triggers Vercel deployments.
-- **Clean, Fast Interface**: Restrained dark UI with Grid and List views, source/format/theme filters, normalized prize pools (USD/INR/EUR/GBP), keyboard search (`/`), and live ticking countdowns.
+- **Clean, Fast Interface**: Refined dark UI with Standout Prizes spotlight, live source pills with counts, Grid/List views, progressive pagination, normalized prize pools (USD/INR/EUR/GBP), keyboard search (`/`), urgency indicators, and live countdowns.
 - **Local Tracking Board**: Bookmark events and move them across Bookmarked, Applied, Building, Submitted, and Won/Done — persisted in `localStorage`.
 - **PDF Brief Export**: Generate downloadable PDF briefs via jsPDF with a printable HTML fallback.
 - **Smart Edge Caching**: Vercel serves `index.html` and `data.js` with `no-store` headers while caching static assets.
@@ -32,8 +32,8 @@
 ```mermaid
 graph TD
     A["GitHub Actions Cron (17 * * * *)"] -->|"node lily_updater.js"| B["Live Aggregator"]
-    B -->|"Public APIs"| C["Devpost · Unstop · Devfolio"]
-    C -->|"Normalize & Deduplicate"| D["data.js"]
+    B -->|"Public APIs"| C["Devpost · Unstop · Devfolio · HackerEarth · HackClub"]
+    C -->|"Normalize & Deduplicate"| D["data.js (minified)"]
     D -->|"npm test (validate.js)"| E["GitHub main"]
     E -->|"Auto Deploy"| F["Vercel"]
     F -->|"Zero-Cache Data Headers"| G["hackathon-hunters.vercel.app"]

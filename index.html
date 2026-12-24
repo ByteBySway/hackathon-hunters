@@ -4,19 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Hackathon Hunters — Live Hackathon Index</title>
-  <meta name="description" content="Live index of open and upcoming hackathons aggregated from Devpost, Unstop, and Devfolio with real deadlines, prize pools, and a personal tracking board.">
+  <meta name="description" content="Live index of open and upcoming hackathons aggregated from Devpost, Unstop, Devfolio, HackerEarth, and HackClub with real deadlines and prize pools.">
   <meta name="theme-color" content="#08080a">
   <link rel="canonical" href="https://hackathon-hunters.vercel.app/">
 
   <!-- Open Graph / Social Preview -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="Hackathon Hunters — Live Hackathon Index">
-  <meta property="og:description" content="Open and upcoming hackathons pulled directly from Devpost, Unstop, and Devfolio with real deadlines and normalized prize pools.">
+  <meta property="og:description" content="Open and upcoming hackathons pulled directly from Devpost, Unstop, Devfolio, HackerEarth, and HackClub.">
   <meta property="og:url" content="https://hackathon-hunters.vercel.app/">
   <meta property="og:image" content="https://hackathon-hunters.vercel.app/assets/banner.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Hackathon Hunters — Live Hackathon Index">
-  <meta name="twitter:description" content="Live index of open and upcoming hackathons from Devpost, Unstop, and Devfolio.">
+  <meta name="twitter:description" content="Live index of open and upcoming hackathons from Devpost, Unstop, Devfolio, HackerEarth, and HackClub.">
   <meta name="twitter:image" content="https://hackathon-hunters.vercel.app/assets/banner.jpg">
 
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -45,7 +45,7 @@
   <!-- jsPDF for client-side PDF brief export -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
-  <link rel="stylesheet" href="styles.css?v=20261224_01">
+  <link rel="stylesheet" href="styles.css?v=20261224_02">
 </head>
 <body class="bg-[#08080a] text-zinc-100 min-h-screen flex flex-col font-sans selection:bg-zinc-200 selection:text-zinc-950">
 
@@ -106,7 +106,7 @@
             <span>Auto-synced</span>
           </span>
           <span class="text-zinc-700">/</span>
-          <span id="syncMetaText">Devpost · Unstop · Devfolio</span>
+          <span id="syncMetaText">Devpost · Unstop · Devfolio · HackerEarth · HackClub</span>
         </div>
 
         <h1 class="text-3xl sm:text-4xl lg:text-[2.6rem] font-semibold font-display text-zinc-50 leading-[1.1]">
@@ -114,7 +114,7 @@
         </h1>
 
         <p class="text-sm text-zinc-400 leading-relaxed max-w-xl">
-          Open and upcoming competitions pulled directly from Devpost, Unstop, and Devfolio. Real deadlines, normalized prize pools, and a local board to track what you ship.
+          Open and upcoming competitions pulled directly from Devpost, Unstop, Devfolio, HackerEarth, and HackClub. Real deadlines, normalized prize pools, and a local board to track what you ship.
         </p>
       </div>
 
@@ -234,10 +234,20 @@
       <!-- HACKATHONS GRID / LIST -->
       <div id="hackathonsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
 
+      <!-- LOAD MORE -->
+      <div id="loadMoreWrap" class="hidden flex justify-center pt-2">
+        <button id="loadMoreBtn" type="button" class="px-5 py-2 rounded-lg bg-[#0f0f12] hover:bg-[#17171c] border border-white/[0.1] text-zinc-200 text-xs font-medium font-mono transition-colors">
+          Show more
+        </button>
+      </div>
+
       <!-- EMPTY STATE -->
-      <div id="emptyState" class="hidden border border-white/[0.08] bg-[#0f0f12] rounded-xl p-12 text-center space-y-2.5">
+      <div id="emptyState" class="hidden border border-white/[0.08] bg-[#0f0f12] rounded-xl p-12 text-center space-y-3">
         <p class="text-sm font-medium text-zinc-200">No hackathons match these filters</p>
         <p class="text-xs text-zinc-500">Try clearing your search or switching back to all platforms.</p>
+        <button id="emptyResetBtn" type="button" class="mt-1 px-4 py-1.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-medium transition-colors">
+          Reset filters
+        </button>
       </div>
 
     </section>
@@ -433,7 +443,7 @@
   <!-- FOOTER -->
   <footer class="border-t border-white/[0.06] py-6 mt-auto">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-500">
-      <span>Hackathon Hunters · Live index from Devpost, Unstop, and Devfolio</span>
+      <span>Hackathon Hunters · Devpost, Unstop, Devfolio, HackerEarth & HackClub</span>
       <span id="footerSyncTime" class="font-mono text-[11px] text-zinc-600">Synced automatically</span>
     </div>
   </footer>
@@ -444,7 +454,7 @@
   <!-- Printable PDF fallback container -->
   <div id="printableDossier" style="display:none;"></div>
 
-  <script src="data.js?v=20261224_01"></script>
-  <script src="app.js?v=20261224_01"></script>
+  <script src="data.js?v=20261224_02"></script>
+  <script src="app.js?v=20261224_02"></script>
 </body>
 </html>

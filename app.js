@@ -126,14 +126,19 @@ function getSourceDotClass(source) {
   if (source === 'Devpost') return 'bg-sky-400';
   if (source === 'Unstop') return 'bg-amber-400';
   if (source === 'Devfolio') return 'bg-emerald-400';
+  if (source === 'HackerEarth') return 'bg-violet-400';
+  if (source === 'HackClub') return 'bg-rose-400';
   return 'bg-zinc-400';
 }
 
 function inferSource(h) {
   if (h.source) return h.source;
-  if (String(h.id).startsWith('devpost-')) return 'Devpost';
-  if (String(h.id).startsWith('unstop-')) return 'Unstop';
-  if (String(h.id).startsWith('devfolio-')) return 'Devfolio';
+  const id = String(h.id || '');
+  if (id.startsWith('devpost-')) return 'Devpost';
+  if (id.startsWith('unstop-')) return 'Unstop';
+  if (id.startsWith('devfolio-')) return 'Devfolio';
+  if (id.startsWith('hackerearth-')) return 'HackerEarth';
+  if (id.startsWith('hackclub-')) return 'HackClub';
   return 'Custom';
 }
 
@@ -165,6 +170,7 @@ document.addEventListener('DOMContentLoaded', () => {
     selectedTag: 'all',
     sortBy: 'prize',
     viewMode: savedViewMode === 'list' ? 'list' : 'grid',
+    visibleLimit: 36,
 
     activeModalEventId: null,
     activeModalTab: 'overview',
@@ -200,6 +206,9 @@ document.addEventListener('DOMContentLoaded', () => {
     viewListBtn: document.getElementById('viewListBtn'),
     resultsCount: document.getElementById('resultsCount'),
     clearFiltersBtn: document.getElementById('clearFiltersBtn'),
+    loadMoreWrap: document.getElementById('loadMoreWrap'),
+    loadMoreBtn: document.getElementById('loadMoreBtn'),
+    emptyResetBtn: document.getElementById('emptyResetBtn'),
 
     hackathonsGrid: document.getElementById('hackathonsGrid'),
     emptyState: document.getElementById('emptyState'),
@@ -330,7 +339,7 @@ document.addEventListener('DOMContentLoaded', () => {
       counts[h.source] = (counts[h.source] || 0) + 1;
     }
 
-    const ordered = ['all', 'Devpost', 'Unstop', 'Devfolio', 'Custom'].filter(s => s === 'all' || counts[s] > 0);
+    const ordered = ['all', 'Devpost', 'Unstop', 'Devfolio', 'HackerEarth', 'HackClub', 'Custom'].filter(s => s === 'all' || counts[s] > 0);
     elements.sourcePills.innerHTML = ordered.map(src => {
       const isActive = state.selectedSource === src;
       const label = src === 'all' ? 'All platforms' : src;
@@ -347,6 +356,7 @@ document.addEventListener('DOMContentLoaded', () => {
     elements.sourcePills.querySelectorAll('button[data-source]').forEach(btn => {
       btn.addEventListener('click', () => {
         state.selectedSource = btn.dataset.source || 'all';
+        state.visibleLimit = 36;
         renderSourcePills();
         renderSpotlight();
         renderGrid();
@@ -425,7 +435,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function populateTagFilterOptions() {
     if (!elements.tagFilter) return;
     const tagsSet = new Set();
-    const exclude = new Set(['devpost', 'unstop', 'devfolio']);
+    const exclude = new Set(['devpost', 'unstop', 'devfolio', 'hackerearth', 'hackclub']);
     state.hackathons.forEach(h => (h.tags || []).forEach(t => {
       const clean = String(t || '').trim();
       if (clean && !exclude.has(clean.toLowerCase())) tagsSet.add(clean);
@@ -519,21 +529,35 @@ document.addEventListener('DOMContentLoaded', () => {
     if (list.length === 0) {
       elements.hackathonsGrid.classList.add('hidden');
       elements.emptyState.classList.remove('hidden');
+      if (elements.loadMoreWrap) elements.loadMoreWrap.classList.add('hidden');
       return;
     }
 
     elements.emptyState.classList.add('hidden');
     elements.hackathonsGrid.classList.remove('hidden');
 
+    const visibleList = list.slice(0, state.visibleLimit);
+    const remaining = list.length - visibleList.length;
+
     if (state.viewMode === 'list') {
       elements.hackathonsGrid.className = 'flex flex-col gap-2';
-      elements.hackathonsGrid.innerHTML = list.map(h => createRowHTML(h)).join('');
+      elements.hackathonsGrid.innerHTML = visibleList.map(h => createRowHTML(h)).join('');
     } else {
       elements.hackathonsGrid.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4';
-      elements.hackathonsGrid.innerHTML = list.map(h => createCardHTML(h)).join('');
+      elements.hackathonsGrid.innerHTML = visibleList.map(h => createCardHTML(h)).join('');
     }
 
-    list.forEach(h => {
+    if (elements.loadMoreWrap && elements.loadMoreBtn) {
+      if (remaining > 0) {
+        const nextBatch = Math.min(36, remaining);
+        elements.loadMoreBtn.textContent = `Show ${nextBatch} more (${remaining} remaining)`;
+        elements.loadMoreWrap.classList.remove('hidden');
+      } else {
+        elements.loadMoreWrap.classList.add('hidden');
+      }
+    }
+
+    visibleList.forEach(h => {
       const el = document.getElementById(`card-${h.id}`);
       if (!el) return;
 
@@ -1219,6 +1243,7 @@ document.addEventListener('DOMContentLoaded', () => {
     state.selectedSource = 'all';
     state.selectedMode = 'all';
     state.selectedTag = 'all';
+    state.visibleLimit = 36;
 
     elements.searchInput.value = '';
     elements.modeFilter.value = 'all';
@@ -1241,6 +1266,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function setupEventListeners() {
     elements.searchInput.addEventListener('input', (e) => {
       state.searchQuery = e.target.value;
+      state.visibleLimit = 36;
       renderSpotlight();
       renderGrid();
     });
@@ -1252,6 +1278,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         btn.className = 'status-tab-btn px-2.5 py-1 text-xs font-medium rounded-md bg-white/[0.1] text-zinc-100 transition-colors inline-flex items-center space-x-1.5';
         state.selectedStatus = btn.dataset.status || 'all';
+        state.visibleLimit = 36;
         if (elements.statusTabsSelect) elements.statusTabsSelect.value = state.selectedStatus;
         renderSpotlight();
         renderGrid();
@@ -1260,12 +1287,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     elements.modeFilter.addEventListener('change', (e) => {
       state.selectedMode = e.target.value;
+      state.visibleLimit = 36;
       renderSpotlight();
       renderGrid();
     });
 
     elements.tagFilter.addEventListener('change', (e) => {
       state.selectedTag = e.target.value;
+      state.visibleLimit = 36;
       renderSpotlight();
       renderGrid();
     });
@@ -1277,6 +1306,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (elements.clearFiltersBtn) {
       elements.clearFiltersBtn.addEventListener('click', resetFilters);
+    }
+
+    if (elements.emptyResetBtn) {
+      elements.emptyResetBtn.addEventListener('click', resetFilters);
+    }
+
+    if (elements.loadMoreBtn) {
+      elements.loadMoreBtn.addEventListener('click', () => {
+        state.visibleLimit += 36;
+        renderGrid();
+      });
     }
 
     if (elements.viewGridBtn && elements.viewListBtn) {

@@ -1,12 +1,14 @@
 /**
  * Hackathon Hunters — Live Multi-Source Aggregator
- * Fetches real, open and upcoming hackathons from:
- *   1. Devpost  (public JSON API)
- *   2. Unstop   (public search API)
- *   3. Devfolio (public search API)
+ * Fetches real open and upcoming hackathons from 5 public JSON APIs:
+ *   1. Devpost     (open + upcoming, sorted by prize-amount)
+ *   2. Unstop      (pages 1–2 of open hackathons)
+ *   3. Devfolio    (application_open + upcoming)
+ *   4. HackerEarth (official public events JSON feed)
+ *   5. HackClub    (official public upcoming hackathons API)
  *
- * Writes normalized dataset to data.js while safely preserving existing data
- * if every upstream source is temporarily unavailable.
+ * Writes normalized, deduplicated dataset to data.js while safely preserving
+ * the previous valid data.js if every upstream source is temporarily unreachable.
  */
 
 const fs = require('fs');
@@ -20,6 +22,7 @@ const HEADERS = {
 
 const FETCH_TIMEOUT_MS = 12000;
 const INR_PER_USD = 85;
+const SOURCE_NAMES = ['Devpost', 'Unstop', 'Devfolio', 'HackerEarth', 'HackClub'];
 
 async function fetchJson(url, options = {}) {
   const res = await fetch(url, {
@@ -50,11 +53,17 @@ function stripHtml(input) {
   return String(input || '')
     .replace(/<[^>]*>/g, ' ')
     .replace(/&amp;/g, '&')
-    .replace(/&nbsp;/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/\u00a0/g, ' ')
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
+    .replace(/&#x27;/gi, "'")
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
+    .replace(/&#(\d+);/g, (_, code) => {
+      const n = Number(code);
+      return Number.isFinite(n) && n > 0 && n < 0x110000 ? String.fromCodePoint(n) : '';
+    })
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -65,7 +74,6 @@ function parseDevpostPrize(prizeHtml) {
   if (clean.includes('₹') || /\bINR\b/i.test(clean)) currency = '₹';
   else if (clean.includes('€') || /\bEUR\b/i.test(clean)) currency = '€';
   else if (clean.includes('£') || /\bGBP\b/i.test(clean)) currency = '£';
-  else if (clean.includes('CAD')) currency = '$';
 
   const numericMatch = clean.replace(/,/g, '').match(/(\d+(?:\.\d+)?)/);
   const amount = numericMatch ? Math.round(Number(numericMatch[1])) : 0;
@@ -73,10 +81,6 @@ function parseDevpostPrize(prizeHtml) {
 }
 
 function parseDevpostDates(dateStr) {
-  // Examples:
-  //   "Nov 11, 2026 - Jan 11, 2027"
-  //   "Dec 26 - 27, 2026"
-  //   "Jan 05 - Feb 10, 2027"
   const fallbackEnd = new Date(Date.now() + 14 * 86400000).toISOString();
   if (!dateStr || typeof dateStr !== 'string') {
     return { start: null, end: fallbackEnd };
@@ -96,6 +100,7 @@ function parseDevpostDates(dateStr) {
 
   if (parts.length === 1) {
     const d = parseDate(parts[0]);
+    if (d) d.setUTCHours(23, 59, 0, 0);
     return { start: d ? d.toISOString() : null, end: d ? d.toISOString() : fallbackEnd };
   }
 
@@ -103,7 +108,6 @@ function parseDevpostDates(dateStr) {
   const endYear = yearMatch ? yearMatch[1] : String(new Date().getUTCFullYear());
 
   let endPart = parts[1];
-  // Handle "Dec 26 - 27, 2026" where endPart lacks a month name
   if (/^\d{1,2},?\s*20\d{2}$/.test(endPart)) {
     const monthMatch = parts[0].match(/^([A-Za-z]+)/);
     if (monthMatch) endPart = `${monthMatch[1]} ${endPart}`;
@@ -112,10 +116,7 @@ function parseDevpostDates(dateStr) {
   const endDate = parseDate(endPart, endYear);
   const startDate = parseDate(parts[0], endDate ? String(endDate.getUTCFullYear()) : endYear);
 
-  // Set deadline to end of day UTC so events don't expire prematurely
-  if (endDate) {
-    endDate.setUTCHours(23, 59, 0, 0);
-  }
+  if (endDate) endDate.setUTCHours(23, 59, 0, 0);
 
   return {
     start: startDate ? startDate.toISOString() : null,
@@ -155,12 +156,22 @@ function uniqueStrings(arr, limit = 6) {
 }
 
 async function fetchDevpost() {
-  const url = 'https://devpost.com/api/hackathons?status[]=open&status[]=upcoming&order_by=prize-amount&per_page=30';
-  const json = await fetchJson(url);
-  const list = Array.isArray(json.hackathons) ? json.hackathons : [];
-  const now = Date.now();
+  const urls = [
+    'https://devpost.com/api/hackathons?status[]=open&order_by=prize-amount&per_page=30',
+    'https://devpost.com/api/hackathons?status[]=upcoming&order_by=prize-amount&per_page=20'
+  ];
 
-  return list
+  const responses = await Promise.allSettled(urls.map(u => fetchJson(u)));
+  const rawList = [];
+  for (const r of responses) {
+    if (r.status === 'fulfilled' && Array.isArray(r.value.hackathons)) {
+      rawList.push(...r.value.hackathons);
+    }
+  }
+  if (rawList.length === 0) throw new Error('No Devpost data returned');
+
+  const now = Date.now();
+  return rawList
     .filter(item => item && item.title && item.url && !item.winners_announced)
     .map(item => {
       const { amount, currency } = parseDevpostPrize(item.prize_amount);
@@ -174,7 +185,7 @@ async function fetchDevpost() {
       const status = item.open_state === 'upcoming' ? 'upcoming' : 'live';
       const deadlineMs = new Date(end).getTime();
 
-      if (Number.isNaN(deadlineMs) || deadlineMs < now - 86400000) return null;
+      if (Number.isNaN(deadlineMs) || deadlineMs < now - 3600000) return null;
 
       return {
         id: `devpost-${item.id || toSafeSlug(item.title)}`,
@@ -243,12 +254,22 @@ async function fetchDevpost() {
 }
 
 async function fetchUnstop() {
-  const url = 'https://unstop.com/api/public/opportunity/search-result?opportunity=hackathons&oppstatus=open&per_page=25';
-  const json = await fetchJson(url);
-  const list = Array.isArray(json?.data?.data) ? json.data.data : [];
-  const now = Date.now();
+  const urls = [
+    'https://unstop.com/api/public/opportunity/search-result?opportunity=hackathons&oppstatus=open&per_page=25&page=1',
+    'https://unstop.com/api/public/opportunity/search-result?opportunity=hackathons&oppstatus=open&per_page=25&page=2'
+  ];
 
-  return list
+  const responses = await Promise.allSettled(urls.map(u => fetchJson(u)));
+  const rawList = [];
+  for (const r of responses) {
+    if (r.status === 'fulfilled' && Array.isArray(r.value?.data?.data)) {
+      rawList.push(...r.value.data.data);
+    }
+  }
+  if (rawList.length === 0) throw new Error('No Unstop data returned');
+
+  const now = Date.now();
+  return rawList
     .filter(item => item && item.title && (item.seo_url || item.public_url))
     .map(item => {
       const regUrl = normalizeUrl(
@@ -266,7 +287,6 @@ async function fetchUnstop() {
         return null;
       }
 
-      // Compute prize pool cleanly (avoid double-counting when a "PRIZE POOL" entry exists)
       const prizes = Array.isArray(item.prizes) ? item.prizes : [];
       let totalPrize = 0;
       let currency = '₹';
@@ -380,14 +400,28 @@ async function fetchUnstop() {
 
 async function fetchDevfolio() {
   const url = 'https://api.devfolio.co/api/search/hackathons';
-  const json = await fetchJson(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ type: 'application_open', from: 0, size: 25 })
-  });
-  const hits = Array.isArray(json?.hits?.hits) ? json.hits.hits : [];
-  const now = Date.now();
+  const bodies = [
+    { type: 'application_open', from: 0, size: 30 },
+    { type: 'upcoming', from: 0, size: 15 }
+  ];
 
+  const responses = await Promise.allSettled(
+    bodies.map(body => fetchJson(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    }))
+  );
+
+  const hits = [];
+  for (const r of responses) {
+    if (r.status === 'fulfilled' && Array.isArray(r.value?.hits?.hits)) {
+      hits.push(...r.value.hits.hits);
+    }
+  }
+  if (hits.length === 0) throw new Error('No Devfolio data returned');
+
+  const now = Date.now();
   return hits
     .map(hit => hit?._source)
     .filter(item => item && item.name && item.slug && !item.private)
@@ -405,7 +439,7 @@ async function fetchDevfolio() {
       const mode = item.is_online ? 'Online' : item.apply_mode === 'both' ? 'Hybrid' : 'In-Person';
       const locParts = [item.city, item.country].filter(Boolean);
       const location = mode === 'Online' ? 'Global Virtual' : (locParts.join(', ') || stripHtml(item.location || 'See official page'));
-      const regUrl = normalizeUrl(settings.external_apply_url || `https://${item.slug}.devfolio.co/`, `https://devfolio.co/hackathons`);
+      const regUrl = normalizeUrl(settings.external_apply_url || `https://${item.slug}.devfolio.co/`, 'https://devfolio.co/hackathons');
       const themes = Array.isArray(item.themes) ? item.themes.map(t => t.name).filter(Boolean) : [];
       const logo = normalizeUrl(settings.logo || item.logo, 'assets/logo.jpg');
       const cover = normalizeUrl(item.cover_img, '');
@@ -468,6 +502,166 @@ async function fetchDevfolio() {
     .filter(Boolean);
 }
 
+async function fetchHackerEarth() {
+  const url = 'https://www.hackerearth.com/chrome-extension/events/';
+  const json = await fetchJson(url);
+  const list = Array.isArray(json?.response) ? json.response : [];
+  const now = Date.now();
+
+  return list
+    .filter(item => item && item.title && item.url && /hackathon/i.test(String(item.url)))
+    .map(item => {
+      const endRaw = item.end_utc_tz || item.end_tz;
+      const startRaw = item.start_utc_tz || item.start_tz;
+      const endDate = endRaw ? new Date(String(endRaw).replace(' ', 'T')) : null;
+      const startDate = startRaw ? new Date(String(startRaw).replace(' ', 'T')) : null;
+
+      if (!endDate || Number.isNaN(endDate.getTime()) || endDate.getTime() < now) {
+        return null;
+      }
+
+      const regUrl = normalizeUrl(item.url);
+      if (!regUrl) return null;
+
+      const isUpcoming = String(item.status || '').toUpperCase() === 'UPCOMING' ||
+        (startDate && !Number.isNaN(startDate.getTime()) && startDate.getTime() > now);
+      const status = isUpcoming ? 'upcoming' : 'live';
+      const logo = normalizeUrl(item.thumbnail || item.cover_image, 'assets/logo.jpg');
+      const desc = stripHtml(item.description || '').slice(0, 220);
+
+      return {
+        id: `hackerearth-${toSafeSlug(item.title)}`,
+        source: 'HackerEarth',
+        title: stripHtml(item.title),
+        organizer: 'HackerEarth',
+        logo,
+        coverImage: normalizeUrl(item.cover_image, ''),
+        status,
+        statusLabel: status === 'upcoming' ? 'Upcoming' : 'Live',
+        mode: 'Online',
+        location: 'Global Virtual',
+        totalPrizePool: 0,
+        currency: '$',
+        participantsCount: 0,
+        featured: false,
+        tags: uniqueStrings([item.challenge_type || '', item.college ? 'Students' : 'Open', 'HackerEarth'], 4),
+        shortTeaser: desc || `Live hackathon hosted on HackerEarth. Ends ${item.end_date || 'soon'}.`,
+        timelines: {
+          registrationDeadline: endDate.toISOString(),
+          revealDate: startDate && !Number.isNaN(startDate.getTime()) ? startDate.toISOString() : new Date(now).toISOString(),
+          submissionDeadline: endDate.toISOString(),
+          winnerAnnouncement: null
+        },
+        eligibility: {
+          minAge: 18,
+          allowedRoles: item.college ? ['Students'] : ['Students', 'Professionals', 'Developers'],
+          teamSizeMin: 1,
+          teamSizeMax: 4,
+          geography: 'Global',
+          studentOnly: Boolean(item.college),
+          prerequisites: 'Register with a HackerEarth account.'
+        },
+        tracks: [],
+        judges: [],
+        rules: {
+          repoRequirement: 'Check submission guidelines on HackerEarth',
+          demoVideoMaxSecs: null,
+          liveUrlRequired: null,
+          slideDeckRequired: null,
+          codeFreshness: 'See official HackerEarth rules.'
+        },
+        winningPlaybook: {
+          techStackRecommendation: 'Verify allowed languages/frameworks on the official challenge page.',
+          proTips: [
+            'Check the exact theme and judging rubric on HackerEarth before scoping your MVP.'
+          ]
+        },
+        registrationUrl: regUrl,
+        submissionUrl: regUrl
+      };
+    })
+    .filter(Boolean);
+}
+
+async function fetchHackClub() {
+  const url = 'https://hackathons.hackclub.com/api/events/upcoming';
+  const list = await fetchJson(url);
+  if (!Array.isArray(list)) return [];
+  const now = Date.now();
+
+  return list
+    .filter(item => item && item.name && item.website)
+    .map(item => {
+      const regUrl = normalizeUrl(item.website);
+      if (!regUrl) return null;
+
+      const startDate = item.start ? new Date(item.start) : null;
+      const endDate = item.end ? new Date(item.end) : null;
+      if (!endDate || Number.isNaN(endDate.getTime()) || endDate.getTime() < now) {
+        return null;
+      }
+
+      const mode = item.virtual ? 'Online' : item.hybrid ? 'Hybrid' : 'In-Person';
+      const locParts = [item.city, item.state, item.country].filter(Boolean);
+      const location = mode === 'Online' ? 'Global Virtual' : (locParts.join(', ') || 'See event website');
+      const status = startDate && !Number.isNaN(startDate.getTime()) && startDate.getTime() > now ? 'upcoming' : 'live';
+      const logo = normalizeUrl(item.logo, 'assets/logo.jpg');
+      const cover = normalizeUrl(item.banner, '');
+
+      return {
+        id: `hackclub-${item.id || toSafeSlug(item.name)}`,
+        source: 'HackClub',
+        title: stripHtml(item.name),
+        organizer: item.mlhAssociated ? 'Hack Club · MLH Member' : 'Hack Club Community',
+        logo,
+        coverImage: cover,
+        status,
+        statusLabel: status === 'upcoming' ? 'Upcoming' : 'Live',
+        mode,
+        location,
+        totalPrizePool: 0,
+        currency: '$',
+        participantsCount: 0,
+        featured: Boolean(item.mlhAssociated),
+        tags: uniqueStrings(['Students', item.mlhAssociated ? 'MLH' : '', item.apac ? 'APAC' : '', 'HackClub'], 4),
+        shortTeaser: `Community student hackathon${location !== 'Global Virtual' ? ` in ${location}` : ' held online'}${item.mlhAssociated ? ' (MLH-associated)' : ''}.`,
+        timelines: {
+          registrationDeadline: endDate.toISOString(),
+          revealDate: startDate && !Number.isNaN(startDate.getTime()) ? startDate.toISOString() : new Date(now).toISOString(),
+          submissionDeadline: endDate.toISOString(),
+          winnerAnnouncement: null
+        },
+        eligibility: {
+          minAge: 13,
+          allowedRoles: ['High School & Student Builders'],
+          teamSizeMin: 1,
+          teamSizeMax: 4,
+          geography: mode === 'Online' ? 'Global' : location,
+          studentOnly: true,
+          prerequisites: 'See event website for age and registration requirements.'
+        },
+        tracks: [],
+        judges: [],
+        rules: {
+          repoRequirement: 'See official event website',
+          demoVideoMaxSecs: null,
+          liveUrlRequired: null,
+          slideDeckRequired: null,
+          codeFreshness: 'Built during the hackathon event window.'
+        },
+        winningPlaybook: {
+          techStackRecommendation: 'Build fast with web or hardware stacks suited to the event duration.',
+          proTips: [
+            'RSVP early for travel grants or workshop schedules if attending in person.'
+          ]
+        },
+        registrationUrl: regUrl,
+        submissionUrl: regUrl
+      };
+    })
+    .filter(Boolean);
+}
+
 function buildTickerUpdates(events, sourceCounts) {
   const ticker = [];
   const total = events.length;
@@ -496,6 +690,7 @@ function buildTickerUpdates(events, sourceCounts) {
   }
 
   const closingSoon = [...events]
+    .filter(e => e.status === 'live')
     .sort((a, b) => new Date(a.timelines.submissionDeadline) - new Date(b.timelines.submissionDeadline))
     .slice(0, 2);
 
@@ -513,12 +708,15 @@ function buildTickerUpdates(events, sourceCounts) {
 }
 
 function deduplicateEvents(events) {
-  const seen = new Set();
+  const seenKey = new Set();
+  const seenUrl = new Set();
   const out = [];
   for (const ev of events) {
     const key = `${ev.source}:${ev.title.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
+    const normUrl = ev.registrationUrl.replace(/\/+$/, '').toLowerCase();
+    if (seenKey.has(key) || (normUrl && seenUrl.has(normUrl))) continue;
+    seenKey.add(key);
+    if (normUrl) seenUrl.add(normUrl);
     out.push(ev);
   }
   return out;
@@ -542,15 +740,16 @@ async function runLiveUpdater() {
   const results = await Promise.allSettled([
     fetchDevpost(),
     fetchUnstop(),
-    fetchDevfolio()
+    fetchDevfolio(),
+    fetchHackerEarth(),
+    fetchHackClub()
   ]);
 
-  const sourceNames = ['Devpost', 'Unstop', 'Devfolio'];
-  const sourceCounts = { Devpost: 0, Unstop: 0, Devfolio: 0 };
+  const sourceCounts = Object.fromEntries(SOURCE_NAMES.map(n => [n, 0]));
   let combined = [];
 
   results.forEach((res, idx) => {
-    const name = sourceNames[idx];
+    const name = SOURCE_NAMES[idx];
     if (res.status === 'fulfilled') {
       sourceCounts[name] = res.value.length;
       combined.push(...res.value);
@@ -562,8 +761,7 @@ async function runLiveUpdater() {
 
   combined = deduplicateEvents(combined);
 
-  // Recount after dedup
-  for (const name of sourceNames) {
+  for (const name of SOURCE_NAMES) {
     sourceCounts[name] = combined.filter(e => e.source === name).length;
   }
 
@@ -576,12 +774,12 @@ async function runLiveUpdater() {
     throw new Error('All upstream sources failed and no existing data.js is available.');
   }
 
-  // Sort: live first, then soonest deadline
+  // Sort: live first, then highest USD-normalized prize, then soonest deadline
   combined.sort((a, b) => {
     if (a.status !== b.status) return a.status === 'live' ? -1 : 1;
-    const aTime = new Date(a.timelines?.submissionDeadline || 0).getTime();
-    const bTime = new Date(b.timelines?.submissionDeadline || 0).getTime();
-    return aTime - bTime;
+    const prizeDiff = getNormalizedUsd(b.totalPrizePool, b.currency) - getNormalizedUsd(a.totalPrizePool, a.currency);
+    if (prizeDiff !== 0) return prizeDiff;
+    return new Date(a.timelines?.submissionDeadline || 0).getTime() - new Date(b.timelines?.submissionDeadline || 0).getTime();
   });
 
   const ticker = buildTickerUpdates(combined, sourceCounts);
@@ -591,12 +789,13 @@ async function runLiveUpdater() {
     sources: sourceCounts
   };
 
+  const summary = Object.entries(sourceCounts).map(([k, v]) => `${k} (${v})`).join(', ');
   const dataJsContent = `// Generated by Hackathon Hunters Live Updater at ${nowIso}
-// Sources: Devpost (${sourceCounts.Devpost}), Unstop (${sourceCounts.Unstop}), Devfolio (${sourceCounts.Devfolio})
+// Sources: ${summary}
 
-window.DATA_META = ${JSON.stringify(meta, null, 2)};
-window.HACKATHONS_DATA = ${JSON.stringify(combined, null, 2)};
-window.LIVE_TICKER_UPDATES = ${JSON.stringify(ticker, null, 2)};
+window.DATA_META = ${JSON.stringify(meta)};
+window.HACKATHONS_DATA = ${JSON.stringify(combined)};
+window.LIVE_TICKER_UPDATES = ${JSON.stringify(ticker)};
 `;
 
   fs.writeFileSync(outputPath, dataJsContent, 'utf-8');
