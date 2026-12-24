@@ -748,7 +748,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function toggleBookmark(eventId) {
     if (state.bookmarks.has(eventId)) {
       state.bookmarks.delete(eventId);
-      if (state.kanban[eventId] === 'bookmarked') state.kanban[eventId] = 'none';
+      state.kanban[eventId] = 'none';
       showToast('Removed from board');
     } else {
       state.bookmarks.add(eventId);
