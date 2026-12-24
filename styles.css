@@ -1,14 +1,18 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 :root {
-  --bg: #09090b;
-  --surface: #111113;
-  --surface-hover: #18181b;
-  --border: #27272a;
-  --border-hover: #3f3f46;
-  --text: #fafafa;
+  --bg: #08080a;
+  --surface: #0f0f12;
+  --surface-elevated: #141418;
+  --surface-hover: #17171c;
+  --border: rgba(255, 255, 255, 0.075);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --text: #f4f4f5;
   --text-secondary: #a1a1aa;
   --text-muted: #71717a;
+  --accent-amber: #f59e0b;
+  --accent-live: #10b981;
+  --font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -23,6 +27,7 @@ html {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 body {
@@ -32,52 +37,117 @@ body {
   overflow-x: hidden;
 }
 
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+}
+
 .font-mono {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle top grid texture for hero only */
+/* Tactile hero backdrop: subtle hairline grid + delicate top vignette */
 .hero-surface {
+  position: relative;
+  background-color: #09090c;
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-  background-size: 40px 40px;
+    radial-gradient(ellipse 80% 55% at 50% -10%, rgba(255, 255, 255, 0.055), transparent 70%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+  background-size: 100% 100%, 48px 48px, 48px 48px;
 }
 
-/* Restrained header blur */
+/* Translucent sticky navigation */
 .nav-surface {
-  background: rgba(9, 9, 11, 0.82);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(8, 8, 10, 0.8);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
-/* Crisp card surface */
+/* Layered matte card with subtle top-edge sheen */
 .event-card {
   background-color: var(--surface);
   border: 1px solid var(--border);
-  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.035),
+    0 1px 2px rgba(0, 0, 0, 0.35);
+  transition:
+    border-color 0.18s cubic-bezier(0.2, 0, 0, 1),
+    background-color 0.18s cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 0.18s cubic-bezier(0.2, 0, 0, 1),
+    transform 0.18s cubic-bezier(0.2, 0, 0, 1);
 }
 
 .event-card:hover {
-  border-color: var(--border-hover);
-  background-color: #141417;
-  transform: translateY(-1px);
+  border-color: var(--border-strong);
+  background-color: var(--surface-elevated);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.075),
+    0 10px 28px -12px rgba(0, 0, 0, 0.65);
+  transform: translateY(-2px);
 }
 
-/* Clean marquee ticker */
+/* Spotlight bento card */
+.spotlight-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0%, rgba(255, 255, 255, 0.01) 100%), var(--surface);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 4px 20px -10px rgba(0, 0, 0, 0.6);
+  transition:
+    border-color 0.18s ease,
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.spotlight-card:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.11),
+    0 14px 32px -12px rgba(0, 0, 0, 0.75);
+}
+
+/* Urgency hairline bar along card bottom/top */
+.urgency-bar {
+  height: 2px;
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.85), rgba(245, 158, 11, 0.15));
+}
+
+/* Source pill buttons */
+.source-pill {
+  background-color: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.source-pill:hover {
+  background-color: rgba(255, 255, 255, 0.04);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.source-pill-active {
+  background-color: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #fafafa;
+}
+
+/* Subtle marquee ticker */
 .ticker-wrap {
   width: 100%;
   overflow: hidden;
   white-space: nowrap;
-  mask-image: linear-gradient(to right, transparent, black 24px, black calc(100% - 24px), transparent);
-  -webkit-mask-image: linear-gradient(to right, transparent, black 24px, black calc(100% - 24px), transparent);
+  mask-image: linear-gradient(to right, transparent, black 28px, black calc(100% - 28px), transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 28px, black calc(100% - 28px), transparent);
 }
 
 .ticker-move {
   display: inline-block;
   white-space: nowrap;
-  animation: ticker 52s linear infinite;
+  animation: ticker 58s linear infinite;
 }
 
 .ticker-wrap:hover .ticker-move {
@@ -89,7 +159,7 @@ body {
   100% { transform: translate3d(-50%, 0, 0); }
 }
 
-/* Minimal live status dot */
+/* Status indicator dots */
 .status-dot {
   width: 6px;
   height: 6px;
@@ -100,8 +170,8 @@ body {
 
 .status-dot-live {
   background-color: #10b981;
-  box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
-  animation: subtle-pulse 2.4s ease-out infinite;
+  box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5);
+  animation: subtle-pulse 2.6s ease-out infinite;
 }
 
 .status-dot-upcoming {
@@ -109,20 +179,20 @@ body {
 }
 
 @keyframes subtle-pulse {
-  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); }
+  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
   70% { box-shadow: 0 0 0 5px rgba(16, 185, 129, 0); }
   100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
 }
 
-/* Modal animation */
+/* Modal & toast transitions */
 .modal-enter {
-  animation: modalIn 0.16s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: modalIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @keyframes modalIn {
   from {
     opacity: 0;
-    transform: translateY(6px) scale(0.985);
+    transform: translateY(8px) scale(0.985);
   }
   to {
     opacity: 1;
@@ -130,32 +200,52 @@ body {
   }
 }
 
-/* Custom hairline scrollbars */
+.toast-enter {
+  animation: toastIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Empty kanban column drop-zone look */
+.kanban-empty {
+  border: 1px dashed rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.012);
+}
+
+/* Hairline scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #09090b;
+  background: #08080a;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #27272a;
+  background: rgba(255, 255, 255, 0.12);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46;
+  background: rgba(255, 255, 255, 0.22);
 }
 
-/* Keyboard focus visibility */
+/* Keyboard focus rings */
 :focus-visible {
-  outline: 2px solid #52525b;
+  outline: 2px solid rgba(255, 255, 255, 0.35);
   outline-offset: 2px;
 }
 
-/* Select dropdown polish */
 select {
   color-scheme: dark;
 }

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Hackathon Hunters — Live Hackathon Index</title>
   <meta name="description" content="Live index of open and upcoming hackathons aggregated from Devpost, Unstop, and Devfolio with real deadlines, prize pools, and a personal tracking board.">
-  <meta name="theme-color" content="#09090b">
+  <meta name="theme-color" content="#08080a">
   <link rel="canonical" href="https://hackathon-hunters.vercel.app/">
 
   <!-- Open Graph / Social Preview -->
@@ -33,6 +33,7 @@
       theme: {
         extend: {
           fontFamily: {
+            display: ['Plus Jakarta Sans', 'Inter', '-apple-system', 'sans-serif'],
             sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
             mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace']
           }
@@ -41,18 +42,18 @@
     }
   </script>
 
-  <!-- jsPDF for client-side PDF dossier export -->
+  <!-- jsPDF for client-side PDF brief export -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
-  <link rel="stylesheet" href="styles.css?v=20261223_03">
+  <link rel="stylesheet" href="styles.css?v=20261224_01">
 </head>
-<body class="bg-[#09090b] text-zinc-100 min-h-screen flex flex-col font-sans selection:bg-zinc-200 selection:text-zinc-900">
+<body class="bg-[#08080a] text-zinc-100 min-h-screen flex flex-col font-sans selection:bg-zinc-200 selection:text-zinc-950">
 
   <!-- SLIM LIVE TICKER -->
-  <div class="bg-[#050506] border-b border-zinc-900 h-8 flex items-center px-3 sm:px-4 text-[11px]">
-    <div class="flex items-center space-x-1.5 text-zinc-400 font-mono shrink-0 pr-3 border-r border-zinc-800 mr-2">
+  <div class="bg-[#050507] border-b border-white/[0.06] h-8 flex items-center px-3 sm:px-4 text-[11px]">
+    <div class="flex items-center space-x-1.5 font-mono shrink-0 pr-3 border-r border-white/[0.08] mr-2">
       <span class="status-dot status-dot-live"></span>
-      <span class="uppercase tracking-wider text-[10px] text-zinc-300">Live</span>
+      <span class="uppercase tracking-wider text-[10px] text-zinc-300">Feed</span>
     </div>
     <div class="ticker-wrap flex-1">
       <div id="tickerMove" class="ticker-move"></div>
@@ -60,32 +61,32 @@
   </div>
 
   <!-- STICKY HEADER -->
-  <header class="sticky top-0 z-30 nav-surface border-b border-zinc-800/80">
+  <header class="sticky top-0 z-30 nav-surface border-b border-white/[0.07]">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-3">
 
       <!-- Brand -->
       <a href="./" class="flex items-center space-x-2.5 shrink-0 group">
-        <img src="assets/logo.jpg" alt="Hackathon Hunters" class="w-7 h-7 rounded-md object-cover border border-zinc-800" />
-        <div class="flex items-baseline space-x-1.5">
-          <span class="text-sm font-semibold tracking-tight text-zinc-100">Hackathon Hunters</span>
-          <span class="hidden md:inline-block text-[10px] font-mono text-zinc-500 border border-zinc-800 rounded px-1.5 py-0.5 leading-none">INDEX</span>
+        <img src="assets/logo.jpg" alt="Hackathon Hunters" class="w-7 h-7 rounded-md object-cover ring-1 ring-white/15" />
+        <div class="flex items-baseline space-x-2">
+          <span class="text-sm font-semibold font-display text-zinc-100">Hackathon Hunters</span>
+          <span class="hidden md:inline-block text-[10px] font-mono text-zinc-500 border border-white/[0.08] bg-white/[0.02] rounded px-1.5 py-0.5 leading-none">LIVE INDEX</span>
         </div>
       </a>
 
       <!-- Segmented Nav -->
-      <nav class="flex items-center bg-zinc-900/90 border border-zinc-800 rounded-lg p-0.5" aria-label="Primary">
-        <button id="navRadarBtn" type="button" class="px-3 py-1 rounded-md text-xs font-medium bg-zinc-800 text-zinc-100 transition-colors flex items-center space-x-1.5">
+      <nav class="flex items-center bg-white/[0.03] border border-white/[0.08] rounded-lg p-0.5" aria-label="Primary">
+        <button id="navRadarBtn" type="button" class="px-3 py-1 rounded-md text-xs font-medium bg-white/[0.1] text-zinc-100 transition-colors flex items-center space-x-1.5">
           <span>Radar</span>
         </button>
         <button id="navKanbanBtn" type="button" class="px-3 py-1 rounded-md text-xs font-medium text-zinc-400 hover:text-zinc-200 transition-colors flex items-center space-x-1.5">
           <span>Board</span>
-          <span id="navBoardCount" class="font-mono text-[10px] text-zinc-500 bg-zinc-950 px-1.5 py-0.5 rounded leading-none">0</span>
+          <span id="navBoardCount" class="font-mono text-[10px] text-zinc-400 bg-black/40 px-1.5 py-0.5 rounded leading-none">0</span>
         </button>
       </nav>
 
       <!-- Action -->
-      <button id="navAddBtn" type="button" aria-label="Add custom event" class="px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 font-medium text-xs transition-colors flex items-center space-x-1.5 shrink-0">
-        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <button id="navAddBtn" type="button" aria-label="Add custom event" class="px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 font-medium text-xs transition-colors flex items-center space-x-1.5 shrink-0 shadow-sm">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
         </svg>
         <span class="hidden sm:inline">Add event</span>
@@ -95,10 +96,10 @@
   </header>
 
   <!-- EDITORIAL HERO -->
-  <section class="hero-surface border-b border-zinc-800/80">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+  <section class="hero-surface border-b border-white/[0.07]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-11 flex flex-col lg:flex-row lg:items-end justify-between gap-7">
 
-      <div class="space-y-3 max-w-2xl">
+      <div class="space-y-3.5 max-w-2xl">
         <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-mono text-zinc-400">
           <span class="inline-flex items-center space-x-1.5 text-emerald-400">
             <span class="status-dot status-dot-live"></span>
@@ -108,28 +109,28 @@
           <span id="syncMetaText">Devpost · Unstop · Devfolio</span>
         </div>
 
-        <h1 class="text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-tight text-zinc-50 leading-tight">
-          Live hackathons, cleanly indexed.
+        <h1 class="text-3xl sm:text-4xl lg:text-[2.6rem] font-semibold font-display text-zinc-50 leading-[1.1]">
+          Live hackathons,<br class="hidden sm:block" /> cleanly indexed.
         </h1>
 
         <p class="text-sm text-zinc-400 leading-relaxed max-w-xl">
-          Open and upcoming events pulled directly from Devpost, Unstop, and Devfolio. Real deadlines, normalized prize pools, and a local board to track what you are building.
+          Open and upcoming competitions pulled directly from Devpost, Unstop, and Devfolio. Real deadlines, normalized prize pools, and a local board to track what you ship.
         </p>
       </div>
 
-      <!-- Compact Metrics Strip -->
-      <div class="flex items-center divide-x divide-zinc-800 border border-zinc-800 bg-[#111113] rounded-xl px-2 py-3 shrink-0 self-start lg:self-end w-full sm:w-auto">
-        <div class="px-4 sm:px-5 flex-1 sm:flex-none">
-          <span class="block text-[11px] text-zinc-500">Open now</span>
-          <p id="statLiveCount" class="text-xl font-semibold font-mono text-zinc-50 mt-0.5">0</p>
+      <!-- Metrics Strip -->
+      <div class="flex items-stretch divide-x divide-white/[0.07] border border-white/[0.08] bg-[#0e0e11]/90 rounded-xl px-1 py-3.5 shrink-0 self-start lg:self-end w-full sm:w-auto shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+        <div class="px-4 sm:px-6 flex-1 sm:flex-none">
+          <span class="block text-[10px] font-mono uppercase tracking-wider text-zinc-500">Open now</span>
+          <p id="statLiveCount" class="text-2xl font-semibold font-mono text-zinc-50 mt-1">0</p>
         </div>
-        <div class="px-4 sm:px-5 flex-1 sm:flex-none">
-          <span class="block text-[11px] text-zinc-500">Upcoming</span>
-          <p id="statUpcomingCount" class="text-xl font-semibold font-mono text-zinc-50 mt-0.5">0</p>
+        <div class="px-4 sm:px-6 flex-1 sm:flex-none">
+          <span class="block text-[10px] font-mono uppercase tracking-wider text-zinc-500">Upcoming</span>
+          <p id="statUpcomingCount" class="text-2xl font-semibold font-mono text-zinc-50 mt-1">0</p>
         </div>
-        <div class="px-4 sm:px-5 flex-1 sm:flex-none">
-          <span class="block text-[11px] text-zinc-500">Prize pool (USD)</span>
-          <p id="statPrizeTotal" class="text-xl font-semibold font-mono text-zinc-50 mt-0.5">$0</p>
+        <div class="px-4 sm:px-6 flex-1 sm:flex-none">
+          <span class="block text-[10px] font-mono uppercase tracking-wider text-zinc-500">Prize pool</span>
+          <p id="statPrizeTotal" class="text-2xl font-semibold font-mono text-amber-400 mt-1">$0</p>
         </div>
       </div>
 
@@ -137,44 +138,76 @@
   </section>
 
   <!-- MAIN -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9 space-y-8">
 
     <!-- VIEW 1: RADAR -->
-    <section id="viewRadar" class="space-y-5">
+    <section id="viewRadar" class="space-y-7">
+
+      <!-- SPOTLIGHT ROW (Hidden automatically while searching/filtering) -->
+      <div id="spotlightSection" class="hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-mono uppercase tracking-wider text-zinc-400">Standout prizes</h2>
+          <span class="text-[11px] font-mono text-zinc-600">Highest active pools</span>
+        </div>
+        <div id="spotlightGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3.5"></div>
+      </div>
 
       <!-- FILTER TOOLBAR -->
-      <div class="space-y-3">
+      <div class="space-y-3 pt-1">
+        <!-- Source Filter Pills + Result Count -->
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div id="sourcePills" class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by platform">
+            <!-- Populated dynamically by app.js with live counts -->
+          </div>
+
+          <div class="flex items-center space-x-3 text-xs text-zinc-500 font-mono">
+            <span id="resultsCount">0 results</span>
+            <button id="clearFiltersBtn" type="button" class="hidden text-zinc-200 hover:text-white underline underline-offset-4">Reset</button>
+          </div>
+        </div>
+
+        <!-- Search + Secondary Selects -->
         <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2.5">
-          <!-- Search -->
           <div class="relative flex-1">
             <svg class="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" />
             </svg>
-            <input id="searchInput" type="text" placeholder="Search hackathons, organizers, themes..." class="w-full pl-9 pr-10 py-2 bg-[#111113] text-zinc-100 placeholder:text-zinc-500 text-xs rounded-lg border border-zinc-800 focus:outline-none focus:border-zinc-600 transition-colors" />
-            <kbd class="hidden sm:inline-block absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-zinc-500 border border-zinc-800 rounded px-1.5 py-0.5 leading-none">/</kbd>
+            <input id="searchInput" type="text" placeholder="Search hackathons, organizers, themes..." class="w-full pl-9 pr-10 py-2 bg-[#0f0f12] text-zinc-100 placeholder:text-zinc-500 text-xs rounded-lg border border-white/[0.08] focus:outline-none focus:border-white/25 transition-colors" />
+            <kbd class="hidden sm:inline-block absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-zinc-500 border border-white/[0.08] rounded px-1.5 py-0.5 leading-none">/</kbd>
           </div>
 
-          <!-- Selects -->
           <div class="flex flex-wrap items-center gap-2">
-            <select id="sourceFilter" aria-label="Filter by source" class="flex-1 sm:flex-none bg-[#111113] text-zinc-300 text-xs rounded-lg px-2.5 py-2 border border-zinc-800 focus:outline-none focus:border-zinc-600">
-              <option value="all">All sources</option>
-              <option value="Devpost">Devpost</option>
-              <option value="Unstop">Unstop</option>
-              <option value="Devfolio">Devfolio</option>
+            <!-- Hidden backing select kept synced for accessibility/reset -->
+            <select id="statusTabsSelect" class="sr-only" aria-hidden="true" tabindex="-1">
+              <option value="all">All</option>
+              <option value="live">Live</option>
+              <option value="upcoming">Upcoming</option>
             </select>
 
-            <select id="modeFilter" aria-label="Filter by format" class="flex-1 sm:flex-none bg-[#111113] text-zinc-300 text-xs rounded-lg px-2.5 py-2 border border-zinc-800 focus:outline-none focus:border-zinc-600">
+            <div id="statusTabs" class="flex items-center bg-[#0f0f12] border border-white/[0.08] rounded-lg p-0.5">
+              <button data-status="all" type="button" class="status-tab-btn px-2.5 py-1 text-xs font-medium rounded-md bg-white/[0.1] text-zinc-100 transition-colors">All</button>
+              <button data-status="live" type="button" class="status-tab-btn px-2.5 py-1 text-xs font-medium rounded-md text-zinc-400 hover:text-zinc-100 transition-colors inline-flex items-center space-x-1.5">
+                <span class="status-dot status-dot-live"></span>
+                <span>Live</span>
+              </button>
+              <button data-status="upcoming" type="button" class="status-tab-btn px-2.5 py-1 text-xs font-medium rounded-md text-zinc-400 hover:text-zinc-100 transition-colors inline-flex items-center space-x-1.5">
+                <span class="status-dot status-dot-upcoming"></span>
+                <span>Upcoming</span>
+              </button>
+            </div>
+
+            <select id="modeFilter" aria-label="Filter by format" class="flex-1 sm:flex-none bg-[#0f0f12] text-zinc-300 text-xs rounded-lg px-2.5 py-2 border border-white/[0.08] focus:outline-none focus:border-white/25">
               <option value="all">All formats</option>
               <option value="Online">Online</option>
               <option value="Hybrid">Hybrid</option>
               <option value="In-Person">In-Person</option>
             </select>
 
-            <select id="tagFilter" aria-label="Filter by theme" class="flex-1 sm:flex-none bg-[#111113] text-zinc-300 text-xs rounded-lg px-2.5 py-2 border border-zinc-800 focus:outline-none focus:border-zinc-600 max-w-[180px]">
+            <select id="tagFilter" aria-label="Filter by theme" class="flex-1 sm:flex-none bg-[#0f0f12] text-zinc-300 text-xs rounded-lg px-2.5 py-2 border border-white/[0.08] focus:outline-none focus:border-white/25 max-w-[175px]">
               <option value="all">All themes</option>
             </select>
 
-            <select id="sortFilter" aria-label="Sort events" class="flex-1 sm:flex-none bg-[#111113] text-zinc-300 text-xs rounded-lg px-2.5 py-2 border border-zinc-800 focus:outline-none focus:border-zinc-600">
+            <select id="sortFilter" aria-label="Sort events" class="flex-1 sm:flex-none bg-[#0f0f12] text-zinc-300 text-xs rounded-lg px-2.5 py-2 border border-white/[0.08] focus:outline-none focus:border-white/25">
               <option value="prize">Sort: Highest prize</option>
               <option value="deadline">Sort: Closing soon</option>
               <option value="participants">Sort: Most popular</option>
@@ -182,8 +215,8 @@
             </select>
 
             <!-- View toggle -->
-            <div class="hidden sm:flex items-center bg-[#111113] border border-zinc-800 rounded-lg p-0.5" role="group" aria-label="View layout">
-              <button id="viewGridBtn" type="button" title="Grid view" aria-label="Grid view" class="p-1.5 rounded bg-zinc-800 text-zinc-100 transition-colors">
+            <div class="hidden sm:flex items-center bg-[#0f0f12] border border-white/[0.08] rounded-lg p-0.5" role="group" aria-label="View layout">
+              <button id="viewGridBtn" type="button" title="Grid view" aria-label="Grid view" class="p-1.5 rounded bg-white/[0.1] text-zinc-100 transition-colors">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6Zm9.75 0a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25Zm9.75 0a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25a2.25 2.25 0 0 1-2.25-2.25v-2.25Z" />
                 </svg>
@@ -196,37 +229,15 @@
             </div>
           </div>
         </div>
-
-        <!-- Status Pills + Result Count -->
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <div id="statusTabs" class="flex flex-wrap items-center gap-1.5">
-            <button data-status="all" type="button" class="status-tab-btn px-3 py-1 text-xs font-medium rounded-md bg-zinc-100 text-zinc-950 transition-colors">
-              All
-            </button>
-            <button data-status="live" type="button" class="status-tab-btn px-3 py-1 text-xs font-medium rounded-md text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900 border border-transparent hover:border-zinc-800 transition-colors inline-flex items-center space-x-1.5">
-              <span class="status-dot status-dot-live"></span>
-              <span>Live</span>
-            </button>
-            <button data-status="upcoming" type="button" class="status-tab-btn px-3 py-1 text-xs font-medium rounded-md text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900 border border-transparent hover:border-zinc-800 transition-colors inline-flex items-center space-x-1.5">
-              <span class="status-dot status-dot-upcoming"></span>
-              <span>Upcoming</span>
-            </button>
-          </div>
-
-          <div class="flex items-center space-x-3 text-xs text-zinc-500 font-mono">
-            <span id="resultsCount">0 results</span>
-            <button id="clearFiltersBtn" type="button" class="hidden text-zinc-300 hover:text-white underline underline-offset-4">Reset</button>
-          </div>
-        </div>
       </div>
 
       <!-- HACKATHONS GRID / LIST -->
       <div id="hackathonsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
 
       <!-- EMPTY STATE -->
-      <div id="emptyState" class="hidden border border-zinc-800 bg-[#111113] rounded-xl p-12 text-center space-y-2.5">
+      <div id="emptyState" class="hidden border border-white/[0.08] bg-[#0f0f12] rounded-xl p-12 text-center space-y-2.5">
         <p class="text-sm font-medium text-zinc-200">No hackathons match these filters</p>
-        <p class="text-xs text-zinc-500">Try clearing your search or switching back to all sources.</p>
+        <p class="text-xs text-zinc-500">Try clearing your search or switching back to all platforms.</p>
       </div>
 
     </section>
@@ -235,47 +246,57 @@
     <section id="viewKanban" class="hidden space-y-5">
       <div class="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h2 class="text-lg font-semibold text-zinc-100 tracking-tight">Tracking Board</h2>
+          <h2 class="text-lg font-semibold font-display text-zinc-100">Tracking Board</h2>
           <p class="text-xs text-zinc-500 mt-0.5">Saved locally in your browser from bookmark through submission.</p>
         </div>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
-        <div class="bg-[#111113] border border-zinc-800 rounded-xl p-3 space-y-2.5">
-          <div class="flex items-center justify-between pb-2 border-b border-zinc-800/80">
-            <span class="text-xs font-medium text-zinc-300">Bookmarked</span>
+        <div class="bg-[#0f0f12] border border-white/[0.08] rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+            <span class="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-300">
+              <span class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span>Bookmarked
+            </span>
             <span id="countBookmarked" class="text-[11px] font-mono text-zinc-500">0</span>
           </div>
           <div id="colBookmarked" class="kanban-col space-y-2"></div>
         </div>
 
-        <div class="bg-[#111113] border border-zinc-800 rounded-xl p-3 space-y-2.5">
-          <div class="flex items-center justify-between pb-2 border-b border-zinc-800/80">
-            <span class="text-xs font-medium text-blue-400">Applied</span>
+        <div class="bg-[#0f0f12] border border-white/[0.08] rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+            <span class="inline-flex items-center gap-1.5 text-xs font-medium text-sky-400">
+              <span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>Applied
+            </span>
             <span id="countApplied" class="text-[11px] font-mono text-zinc-500">0</span>
           </div>
           <div id="colApplied" class="kanban-col space-y-2"></div>
         </div>
 
-        <div class="bg-[#111113] border border-zinc-800 rounded-xl p-3 space-y-2.5">
-          <div class="flex items-center justify-between pb-2 border-b border-zinc-800/80">
-            <span class="text-xs font-medium text-amber-400">Building</span>
+        <div class="bg-[#0f0f12] border border-white/[0.08] rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+            <span class="inline-flex items-center gap-1.5 text-xs font-medium text-amber-400">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>Building
+            </span>
             <span id="countBuilding" class="text-[11px] font-mono text-zinc-500">0</span>
           </div>
           <div id="colBuilding" class="kanban-col space-y-2"></div>
         </div>
 
-        <div class="bg-[#111113] border border-zinc-800 rounded-xl p-3 space-y-2.5">
-          <div class="flex items-center justify-between pb-2 border-b border-zinc-800/80">
-            <span class="text-xs font-medium text-violet-400">Submitted</span>
+        <div class="bg-[#0f0f12] border border-white/[0.08] rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+            <span class="inline-flex items-center gap-1.5 text-xs font-medium text-violet-400">
+              <span class="w-1.5 h-1.5 rounded-full bg-violet-400"></span>Submitted
+            </span>
             <span id="countSubmitted" class="text-[11px] font-mono text-zinc-500">0</span>
           </div>
           <div id="colSubmitted" class="kanban-col space-y-2"></div>
         </div>
 
-        <div class="bg-[#111113] border border-zinc-800 rounded-xl p-3 space-y-2.5">
-          <div class="flex items-center justify-between pb-2 border-b border-zinc-800/80">
-            <span class="text-xs font-medium text-emerald-400">Won / Done</span>
+        <div class="bg-[#0f0f12] border border-white/[0.08] rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+            <span class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-400">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Won / Done
+            </span>
             <span id="countWon" class="text-[11px] font-mono text-zinc-500">0</span>
           </div>
           <div id="colWon" class="kanban-col space-y-2"></div>
@@ -287,24 +308,24 @@
 
   <!-- MODAL 1: EVENT DETAILS -->
   <div id="intelModal" role="dialog" aria-modal="true" aria-labelledby="intelModalTitle" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm items-center justify-center p-4">
-    <div class="bg-[#111113] border border-zinc-800 rounded-xl max-w-3xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl modal-enter">
+    <div class="bg-[#101013] border border-white/[0.1] rounded-2xl max-w-3xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl modal-enter">
 
       <!-- Header -->
-      <div class="p-5 border-b border-zinc-800 space-y-4 shrink-0 bg-[#141417]">
+      <div class="p-5 sm:p-6 border-b border-white/[0.07] space-y-4 shrink-0 bg-[#131317]">
         <div class="flex items-start justify-between gap-4">
-          <div class="flex items-start space-x-3 min-w-0">
-            <img id="intelModalLogo" src="assets/logo.jpg" alt="" class="w-10 h-10 rounded-lg object-cover bg-zinc-800/80 ring-1 ring-inset ring-zinc-700/60 shrink-0" />
+          <div class="flex items-start space-x-3.5 min-w-0">
+            <img id="intelModalLogo" src="assets/logo.jpg" alt="" class="w-11 h-11 rounded-lg object-cover bg-zinc-800/80 ring-1 ring-inset ring-white/15 shrink-0" />
             <div class="min-w-0">
               <div class="flex items-center gap-2 mb-1">
-                <span id="intelModalSource" class="text-[10px] font-mono uppercase tracking-wider text-zinc-400 border border-zinc-800 bg-zinc-950 px-1.5 py-0.5 rounded">Source</span>
+                <span id="intelModalSource" class="text-[10px] font-mono uppercase tracking-wider text-zinc-300 border border-white/[0.1] bg-black/30 px-1.5 py-0.5 rounded">Source</span>
                 <span id="intelModalStatus" class="text-[11px] text-emerald-400 font-medium inline-flex items-center gap-1.5">Live</span>
               </div>
-              <h3 id="intelModalTitle" class="text-lg font-semibold text-zinc-50 tracking-tight leading-snug">Hackathon Title</h3>
-              <p id="intelModalOrganizer" class="text-xs text-zinc-400 mt-0.5">Organizer • Format</p>
+              <h3 id="intelModalTitle" class="text-lg sm:text-xl font-semibold font-display text-zinc-50 leading-snug">Hackathon Title</h3>
+              <p id="intelModalOrganizer" class="text-xs text-zinc-400 mt-0.5">Organizer · Format</p>
             </div>
           </div>
 
-          <button id="closeIntelModalBtn" type="button" aria-label="Close modal" class="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition-colors shrink-0">
+          <button id="closeIntelModalBtn" type="button" aria-label="Close modal" class="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.06] transition-colors shrink-0">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
             </svg>
@@ -318,17 +339,25 @@
               <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
             </svg>
           </a>
-          <button id="intelBookmarkBtn" type="button" class="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-xs font-medium border border-zinc-800 transition-colors">
+          <button id="intelBookmarkBtn" type="button" class="px-3 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-zinc-200 text-xs font-medium border border-white/[0.08] transition-colors">
             Bookmark
           </button>
-          <button id="exportPdfBtn" type="button" class="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-xs font-medium border border-zinc-800 transition-colors">
+          <select id="intelKanbanSelect" aria-label="Track status" class="bg-[#0b0b0e] text-zinc-300 text-xs rounded-lg px-2.5 py-1.5 border border-white/[0.08] focus:outline-none focus:border-white/25">
+            <option value="none">Not tracked</option>
+            <option value="bookmarked">Bookmarked</option>
+            <option value="applied">Applied</option>
+            <option value="building">Building</option>
+            <option value="submitted">Submitted</option>
+            <option value="won">Won / Done</option>
+          </select>
+          <button id="exportPdfBtn" type="button" class="px-3 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-zinc-200 text-xs font-medium border border-white/[0.08] transition-colors sm:ml-auto">
             Export PDF
           </button>
         </div>
       </div>
 
       <!-- Tabs -->
-      <div class="flex border-b border-zinc-800 px-5 overflow-x-auto gap-5 shrink-0 bg-[#111113]" role="tablist" aria-label="Hackathon details">
+      <div class="flex border-b border-white/[0.07] px-5 sm:px-6 overflow-x-auto gap-5 shrink-0 bg-[#101013]" role="tablist" aria-label="Hackathon details">
         <button data-tab="overview" type="button" role="tab" aria-selected="true" class="intel-tab-btn py-2.5 text-xs font-medium border-b-2 border-zinc-100 text-zinc-100 transition-colors shrink-0">Overview</button>
         <button data-tab="tracks" type="button" role="tab" aria-selected="false" class="intel-tab-btn py-2.5 text-xs font-medium border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 transition-colors shrink-0">Tracks & Prizes</button>
         <button data-tab="rules" type="button" role="tab" aria-selected="false" class="intel-tab-btn py-2.5 text-xs font-medium border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 transition-colors shrink-0">Rules</button>
@@ -336,17 +365,17 @@
       </div>
 
       <!-- Body -->
-      <div id="intelModalContent" class="p-5 overflow-y-auto flex-1 space-y-5"></div>
+      <div id="intelModalContent" class="p-5 sm:p-6 overflow-y-auto flex-1 space-y-5"></div>
 
     </div>
   </div>
 
   <!-- MODAL 2: ADD CUSTOM EVENT -->
   <div id="addEventModal" role="dialog" aria-modal="true" aria-labelledby="addEventModalTitle" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm items-center justify-center p-4">
-    <div class="bg-[#111113] border border-zinc-800 rounded-xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 space-y-4 shadow-2xl modal-enter">
-      <div class="flex justify-between items-center border-b border-zinc-800 pb-3">
-        <h3 id="addEventModalTitle" class="text-sm font-semibold text-zinc-100">Add custom hackathon</h3>
-        <button id="closeAddEventModalBtn" type="button" aria-label="Close modal" class="p-1 rounded-md text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition-colors">
+    <div class="bg-[#101013] border border-white/[0.1] rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4 shadow-2xl modal-enter">
+      <div class="flex justify-between items-center border-b border-white/[0.07] pb-3">
+        <h3 id="addEventModalTitle" class="text-sm font-semibold font-display text-zinc-100">Add custom hackathon</h3>
+        <button id="closeAddEventModalBtn" type="button" aria-label="Close modal" class="p-1 rounded-md text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.06] transition-colors">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
           </svg>
@@ -356,20 +385,20 @@
       <form id="addEventForm" class="space-y-3 text-xs">
         <div>
           <label for="addTitle" class="block text-zinc-400 font-medium mb-1">Event name</label>
-          <input id="addTitle" type="text" required placeholder="e.g. Cloud Native Hack 2027" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-zinc-100 focus:outline-none focus:border-zinc-600" />
+          <input id="addTitle" type="text" required placeholder="e.g. Cloud Native Hack 2027" class="w-full bg-[#09090c] border border-white/[0.08] rounded-lg p-2.5 text-zinc-100 focus:outline-none focus:border-white/25" />
         </div>
         <div>
           <label for="addOrganizer" class="block text-zinc-400 font-medium mb-1">Organizer</label>
-          <input id="addOrganizer" type="text" required placeholder="e.g. CNCF / University" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-zinc-100 focus:outline-none focus:border-zinc-600" />
+          <input id="addOrganizer" type="text" required placeholder="e.g. CNCF / University" class="w-full bg-[#09090c] border border-white/[0.08] rounded-lg p-2.5 text-zinc-100 focus:outline-none focus:border-white/25" />
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label for="addPrize" class="block text-zinc-400 font-medium mb-1">Prize pool (USD)</label>
-            <input id="addPrize" type="number" min="0" required placeholder="25000" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-zinc-100 focus:outline-none focus:border-zinc-600" />
+            <input id="addPrize" type="number" min="0" required placeholder="25000" class="w-full bg-[#09090c] border border-white/[0.08] rounded-lg p-2.5 text-zinc-100 focus:outline-none focus:border-white/25" />
           </div>
           <div>
             <label for="addMode" class="block text-zinc-400 font-medium mb-1">Format</label>
-            <select id="addMode" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-zinc-100 focus:outline-none focus:border-zinc-600">
+            <select id="addMode" class="w-full bg-[#09090c] border border-white/[0.08] rounded-lg p-2.5 text-zinc-100 focus:outline-none focus:border-white/25">
               <option value="Online">Online</option>
               <option value="Hybrid">Hybrid</option>
               <option value="In-Person">In-Person</option>
@@ -378,21 +407,21 @@
         </div>
         <div>
           <label for="addTags" class="block text-zinc-400 font-medium mb-1">Themes (comma-separated)</label>
-          <input id="addTags" type="text" required placeholder="AI, Web, Cloud" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-zinc-100 focus:outline-none focus:border-zinc-600" />
+          <input id="addTags" type="text" required placeholder="AI, Web, Cloud" class="w-full bg-[#09090c] border border-white/[0.08] rounded-lg p-2.5 text-zinc-100 focus:outline-none focus:border-white/25" />
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label for="addDays" class="block text-zinc-400 font-medium mb-1">Deadline (days from now)</label>
-            <input id="addDays" type="number" min="1" required value="14" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-zinc-100 focus:outline-none focus:border-zinc-600" />
+            <input id="addDays" type="number" min="1" required value="14" class="w-full bg-[#09090c] border border-white/[0.08] rounded-lg p-2.5 text-zinc-100 focus:outline-none focus:border-white/25" />
           </div>
           <div>
             <label for="addUrl" class="block text-zinc-400 font-medium mb-1">Event URL (optional)</label>
-            <input id="addUrl" type="url" placeholder="https://..." class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-zinc-100 focus:outline-none focus:border-zinc-600" />
+            <input id="addUrl" type="url" placeholder="https://..." class="w-full bg-[#09090c] border border-white/[0.08] rounded-lg p-2.5 text-zinc-100 focus:outline-none focus:border-white/25" />
           </div>
         </div>
         <div>
           <label for="addTeaser" class="block text-zinc-400 font-medium mb-1">Summary</label>
-          <textarea id="addTeaser" required rows="2" placeholder="Short description of the challenge..." class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-zinc-100 focus:outline-none focus:border-zinc-600"></textarea>
+          <textarea id="addTeaser" required rows="2" placeholder="Short description of the challenge..." class="w-full bg-[#09090c] border border-white/[0.08] rounded-lg p-2.5 text-zinc-100 focus:outline-none focus:border-white/25"></textarea>
         </div>
         <button type="submit" class="w-full py-2.5 bg-zinc-100 hover:bg-white text-zinc-950 font-medium rounded-lg transition-colors mt-1">
           Save to radar
@@ -402,17 +431,20 @@
   </div>
 
   <!-- FOOTER -->
-  <footer class="border-t border-zinc-900 py-6 mt-auto">
+  <footer class="border-t border-white/[0.06] py-6 mt-auto">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-500">
       <span>Hackathon Hunters · Live index from Devpost, Unstop, and Devfolio</span>
       <span id="footerSyncTime" class="font-mono text-[11px] text-zinc-600">Synced automatically</span>
     </div>
   </footer>
 
+  <!-- Toast feedback container -->
+  <div id="toastContainer" aria-live="polite" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
   <!-- Printable PDF fallback container -->
   <div id="printableDossier" style="display:none;"></div>
 
-  <script src="data.js?v=20261223_03"></script>
-  <script src="app.js?v=20261223_03"></script>
+  <script src="data.js?v=20261224_01"></script>
+  <script src="app.js?v=20261224_01"></script>
 </body>
 </html>

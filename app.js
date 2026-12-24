@@ -62,6 +62,20 @@ function formatCompactUsd(amount) {
   return `$${amount.toLocaleString()}`;
 }
 
+function formatCompactCount(count) {
+  const n = Number(count) || 0;
+  if (n <= 0) return '';
+  if (n >= 1000) return `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k`;
+  return String(n);
+}
+
+function formatShortDate(iso) {
+  if (!iso) return 'TBA';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return 'TBA';
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
 function formatDateReadable(iso) {
   if (!iso) return 'TBA';
   const d = new Date(iso);
@@ -80,6 +94,12 @@ function formatRelativeTime(iso) {
   if (hrs < 24) return `${hrs}h ago`;
   const days = Math.floor(hrs / 24);
   return `${days}d ago`;
+}
+
+function isUrgentDeadline(iso) {
+  if (!iso) return false;
+  const diff = new Date(iso).getTime() - Date.now();
+  return diff > 0 && diff <= 7 * 86400000;
 }
 
 function sanitizePdfText(text) {
@@ -166,9 +186,13 @@ document.addEventListener('DOMContentLoaded', () => {
     statPrizeTotal: document.getElementById('statPrizeTotal'),
     navBoardCount: document.getElementById('navBoardCount'),
 
+    spotlightSection: document.getElementById('spotlightSection'),
+    spotlightGrid: document.getElementById('spotlightGrid'),
+    sourcePills: document.getElementById('sourcePills'),
+
     searchInput: document.getElementById('searchInput'),
     statusTabs: document.getElementById('statusTabs'),
-    sourceFilter: document.getElementById('sourceFilter'),
+    statusTabsSelect: document.getElementById('statusTabsSelect'),
     modeFilter: document.getElementById('modeFilter'),
     tagFilter: document.getElementById('tagFilter'),
     sortFilter: document.getElementById('sortFilter'),
@@ -197,6 +221,7 @@ document.addEventListener('DOMContentLoaded', () => {
     intelTabBtns: document.querySelectorAll('.intel-tab-btn'),
     closeIntelModalBtn: document.getElementById('closeIntelModalBtn'),
     intelBookmarkBtn: document.getElementById('intelBookmarkBtn'),
+    intelKanbanSelect: document.getElementById('intelKanbanSelect'),
     intelApplyBtn: document.getElementById('intelApplyBtn'),
     exportPdfBtn: document.getElementById('exportPdfBtn'),
 
@@ -218,6 +243,7 @@ document.addEventListener('DOMContentLoaded', () => {
     addEventModal: document.getElementById('addEventModal'),
     closeAddEventModalBtn: document.getElementById('closeAddEventModalBtn'),
     addEventForm: document.getElementById('addEventForm'),
+    toastContainer: document.getElementById('toastContainer'),
     printableDossier: document.getElementById('printableDossier')
   };
 
@@ -226,12 +252,28 @@ document.addEventListener('DOMContentLoaded', () => {
   function initApp() {
     renderTicker();
     renderHeaderStats();
+    renderSourcePills();
     populateTagFilterOptions();
     syncViewToggleButtons();
+    renderSpotlight();
     renderGrid();
     updateBoardCount();
     setupEventListeners();
     startCountdownTimerEngine();
+  }
+
+  function showToast(message) {
+    if (!elements.toastContainer) return;
+    const toast = document.createElement('div');
+    toast.className = 'toast-enter pointer-events-auto bg-[#16161b] border border-white/[0.12] text-zinc-100 text-xs px-3.5 py-2 rounded-lg shadow-xl flex items-center gap-2';
+    toast.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span><span>${escapeHtml(message)}</span>`;
+    elements.toastContainer.appendChild(toast);
+    setTimeout(() => {
+      toast.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
+      toast.style.opacity = '0';
+      toast.style.transform = 'translateY(4px)';
+      setTimeout(() => toast.remove(), 220);
+    }, 2400);
   }
 
   function renderTicker() {
@@ -243,8 +285,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const items = [...state.tickerUpdates, ...state.tickerUpdates];
     elements.tickerMove.innerHTML = items.map(u => `
       <span class="inline-flex items-center space-x-2 mx-5">
-        <span class="text-[10px] font-mono uppercase tracking-wider text-zinc-400">${escapeHtml(u.tag)}</span>
-        <span class="text-zinc-200">${escapeHtml(u.text)}</span>
+        <span class="text-[10px] font-mono uppercase tracking-wider text-zinc-500">${escapeHtml(u.tag)}</span>
+        <span class="text-zinc-300">${escapeHtml(u.text)}</span>
         <span class="text-zinc-600 font-mono text-[10px]">${escapeHtml(u.time)}</span>
       </span>
     `).join('');
@@ -279,6 +321,98 @@ document.addEventListener('DOMContentLoaded', () => {
         ? `Last sync: ${new Date(meta.lastUpdated).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`
         : 'Auto-syncs via GitHub Actions';
     }
+  }
+
+  function renderSourcePills() {
+    if (!elements.sourcePills) return;
+    const counts = { all: state.hackathons.length };
+    for (const h of state.hackathons) {
+      counts[h.source] = (counts[h.source] || 0) + 1;
+    }
+
+    const ordered = ['all', 'Devpost', 'Unstop', 'Devfolio', 'Custom'].filter(s => s === 'all' || counts[s] > 0);
+    elements.sourcePills.innerHTML = ordered.map(src => {
+      const isActive = state.selectedSource === src;
+      const label = src === 'all' ? 'All platforms' : src;
+      const dot = src === 'all' ? '' : `<span class="w-1.5 h-1.5 rounded-full ${getSourceDotClass(src)}"></span>`;
+      return `
+        <button type="button" data-source="${escapeHtml(src)}" aria-pressed="${isActive ? 'true' : 'false'}" class="source-pill ${isActive ? 'source-pill-active' : ''} px-2.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5">
+          ${dot}
+          <span>${escapeHtml(label)}</span>
+          <span class="font-mono text-[10px] ${isActive ? 'text-zinc-300' : 'text-zinc-500'}">${counts[src]}</span>
+        </button>
+      `;
+    }).join('');
+
+    elements.sourcePills.querySelectorAll('button[data-source]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.selectedSource = btn.dataset.source || 'all';
+        renderSourcePills();
+        renderSpotlight();
+        renderGrid();
+      });
+    });
+  }
+
+  function renderSpotlight() {
+    if (!elements.spotlightSection || !elements.spotlightGrid) return;
+    if (hasActiveFilters()) {
+      elements.spotlightSection.classList.add('hidden');
+      return;
+    }
+
+    const top = [...state.hackathons]
+      .filter(h => h.status === 'live' && getNormalizedUsdPrize(h) > 0)
+      .sort((a, b) => getNormalizedUsdPrize(b) - getNormalizedUsdPrize(a))
+      .slice(0, 3);
+
+    if (top.length < 3) {
+      elements.spotlightSection.classList.add('hidden');
+      return;
+    }
+
+    elements.spotlightSection.classList.remove('hidden');
+    elements.spotlightGrid.innerHTML = top.map((h, idx) => {
+      const logoUrl = safeUrl(h.logo) !== '#' ? safeUrl(h.logo) : FALLBACK_LOGO;
+      const regUrl = safeUrl(h.registrationUrl);
+      const builders = formatCompactCount(h.participantsCount);
+
+      return `
+        <article class="spotlight-card rounded-xl p-5 flex flex-col justify-between gap-4 relative overflow-hidden">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-zinc-400">
+                <span class="w-1.5 h-1.5 rounded-full ${getSourceDotClass(h.source)}"></span>
+                <span>0${idx + 1} · ${escapeHtml(h.source)}</span>
+              </span>
+              <span class="text-sm font-semibold font-mono text-amber-400">${escapeHtml(formatPrizeDisplay(h))}</span>
+            </div>
+
+            <div class="flex items-start gap-3">
+              <img src="${logoUrl}" alt="" class="w-10 h-10 rounded-lg object-cover bg-zinc-800/80 ring-1 ring-inset ring-white/15 shrink-0" loading="lazy" onerror="this.onerror=null;this.src='${FALLBACK_LOGO}'"/>
+              <div class="min-w-0 flex-1">
+                <button type="button" data-open-id="${escapeHtml(h.id)}" class="btn-spotlight-open text-left w-full">
+                  <h3 class="text-[15px] font-semibold font-display text-zinc-50 hover:text-white leading-snug line-clamp-2">${escapeHtml(h.title)}</h3>
+                </button>
+                <p class="text-xs text-zinc-400 mt-0.5 line-clamp-1">${escapeHtml(h.organizer)}</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-3 border-t border-white/[0.06] text-[11px] font-mono text-zinc-400">
+            <span class="truncate">Due ${escapeHtml(formatShortDate(h.timelines?.submissionDeadline))}${builders ? ` · ${builders} builders` : ''}</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-open-id="${escapeHtml(h.id)}" class="btn-spotlight-open px-2.5 py-1 rounded-md bg-white/[0.06] hover:bg-white/[0.12] text-zinc-200 font-sans text-xs font-medium transition-colors">Brief</button>
+              <a href="${regUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-zinc-100 hover:bg-white text-zinc-950 font-sans text-xs font-medium transition-colors">Apply</a>
+            </div>
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    elements.spotlightGrid.querySelectorAll('.btn-spotlight-open').forEach(btn => {
+      btn.addEventListener('click', () => openDeepIntelModal(btn.dataset.openId));
+    });
   }
 
   function updateBoardCount() {
@@ -363,10 +497,10 @@ document.addEventListener('DOMContentLoaded', () => {
   function syncViewToggleButtons() {
     if (!elements.viewGridBtn || !elements.viewListBtn) return;
     if (state.viewMode === 'grid') {
-      elements.viewGridBtn.className = 'p-1.5 rounded bg-zinc-800 text-zinc-100 transition-colors';
+      elements.viewGridBtn.className = 'p-1.5 rounded bg-white/[0.1] text-zinc-100 transition-colors';
       elements.viewListBtn.className = 'p-1.5 rounded text-zinc-500 hover:text-zinc-200 transition-colors';
     } else {
-      elements.viewListBtn.className = 'p-1.5 rounded bg-zinc-800 text-zinc-100 transition-colors';
+      elements.viewListBtn.className = 'p-1.5 rounded bg-white/[0.1] text-zinc-100 transition-colors';
       elements.viewGridBtn.className = 'p-1.5 rounded text-zinc-500 hover:text-zinc-200 transition-colors';
     }
   }
@@ -433,84 +567,90 @@ document.addEventListener('DOMContentLoaded', () => {
     const regUrl = safeUrl(h.registrationUrl);
     const logoUrl = safeUrl(h.logo) !== '#' ? safeUrl(h.logo) : FALLBACK_LOGO;
     const prizeText = formatPrizeDisplay(h);
+    const urgent = isUrgentDeadline(h.timelines?.submissionDeadline);
+    const builders = formatCompactCount(h.participantsCount);
     const displayTags = (h.tags || [])
       .filter(t => String(t).toLowerCase() !== String(h.source).toLowerCase())
       .slice(0, 3);
 
     return `
-      <article id="card-${escapeHtml(h.id)}" class="event-card rounded-xl p-4 flex flex-col justify-between gap-4">
-        <div class="space-y-3">
-          <!-- Top meta row -->
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="inline-flex items-center gap-1.5 text-[11px] font-mono text-zinc-400">
-                <span class="w-1.5 h-1.5 rounded-full ${getSourceDotClass(h.source)}"></span>
-                <span>${escapeHtml(h.source)}</span>
-              </span>
-              <span class="text-zinc-700">·</span>
-              <span class="inline-flex items-center gap-1.5 text-[11px] text-zinc-400">
-                <span class="status-dot ${h.status === 'live' ? 'status-dot-live' : 'status-dot-upcoming'}"></span>
-                <span>${h.status === 'live' ? 'Live' : 'Upcoming'}</span>
-              </span>
-            </div>
+      <article id="card-${escapeHtml(h.id)}" class="event-card rounded-xl overflow-hidden flex flex-col justify-between">
+        ${urgent ? `<div class="urgency-bar"></div>` : ''}
+        <div class="p-4 flex flex-col justify-between gap-4 flex-1">
+          <div class="space-y-3">
+            <!-- Top meta row -->
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-mono text-zinc-400">
+                  <span class="w-1.5 h-1.5 rounded-full ${getSourceDotClass(h.source)}"></span>
+                  <span>${escapeHtml(h.source)}</span>
+                </span>
+                <span class="text-zinc-700">·</span>
+                <span class="inline-flex items-center gap-1.5 text-[11px] ${h.status === 'live' ? 'text-zinc-300' : 'text-zinc-400'}">
+                  <span class="status-dot ${h.status === 'live' ? 'status-dot-live' : 'status-dot-upcoming'}"></span>
+                  <span>${h.status === 'live' ? 'Live' : 'Upcoming'}</span>
+                </span>
+              </div>
 
-            <div class="flex items-center gap-1">
-              ${isCustom ? `
-                <button type="button" class="btn-delete-custom p-1.5 rounded-md text-zinc-500 hover:text-rose-400 hover:bg-zinc-900 transition-colors" title="Delete custom event" aria-label="Delete custom event">
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+              <div class="flex items-center gap-1">
+                ${isCustom ? `
+                  <button type="button" class="btn-delete-custom p-1.5 rounded-md text-zinc-500 hover:text-rose-400 hover:bg-white/[0.05] transition-colors" title="Delete custom event" aria-label="Delete custom event">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                ` : ''}
+                <button type="button" class="btn-bookmark p-1.5 rounded-md ${isBookmarked ? 'text-amber-400 bg-white/[0.06]' : 'text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.05]'} transition-colors" title="${isBookmarked ? 'Saved to board' : 'Save to board'}" aria-label="Bookmark event">
+                  <svg class="w-3.5 h-3.5" fill="${isBookmarked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z" />
                   </svg>
                 </button>
-              ` : ''}
-              <button type="button" class="btn-bookmark p-1.5 rounded-md ${isBookmarked ? 'text-amber-400 bg-zinc-900' : 'text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900'} transition-colors" title="${isBookmarked ? 'Saved to board' : 'Save to board'}" aria-label="Bookmark event">
-                <svg class="w-3.5 h-3.5" fill="${isBookmarked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z" />
-                </svg>
-              </button>
+              </div>
+            </div>
+
+            <!-- Title & organizer -->
+            <div class="flex items-start gap-3">
+              <img src="${logoUrl}" alt="" class="w-10 h-10 rounded-lg object-cover bg-zinc-800/80 ring-1 ring-inset ring-white/10 shrink-0" loading="lazy" onerror="this.onerror=null;this.src='${FALLBACK_LOGO}'"/>
+              <div class="min-w-0 flex-1">
+                <button type="button" class="btn-deep-intel text-left w-full">
+                  <h3 class="text-[14.5px] font-semibold font-display text-zinc-100 hover:text-white leading-snug line-clamp-2">${escapeHtml(h.title)}</h3>
+                </button>
+                <p class="text-xs text-zinc-500 mt-0.5 line-clamp-1">${escapeHtml(h.organizer)}</p>
+              </div>
+            </div>
+
+            <!-- Key figures -->
+            <div class="flex items-baseline justify-between gap-2 pt-2.5 border-t border-white/[0.06]">
+              <div>
+                <span class="block text-[10px] font-mono uppercase tracking-wider text-zinc-500">Prize</span>
+                <span class="text-sm font-semibold font-mono ${prizeText === 'TBA' ? 'text-zinc-500' : 'text-amber-400'}">${escapeHtml(prizeText)}</span>
+              </div>
+              <div class="text-right">
+                <span class="block text-[10px] font-mono uppercase tracking-wider text-zinc-500">Due ${escapeHtml(formatShortDate(h.timelines?.submissionDeadline))}</span>
+                <span id="countdown-${escapeHtml(h.id)}" class="text-xs font-mono text-zinc-300">—</span>
+              </div>
+            </div>
+
+            <!-- Tags + builders -->
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] font-mono text-zinc-300 bg-white/[0.04] border border-white/[0.07] px-2 py-0.5 rounded">${escapeHtml(h.mode)}</span>
+              ${builders ? `<span class="text-[11px] font-mono text-zinc-400 px-1.5 py-0.5">${builders} builders</span>` : ''}
+              ${displayTags.slice(0, builders ? 2 : 3).map(t => `<span class="text-[11px] text-zinc-400 bg-white/[0.025] border border-white/[0.06] px-2 py-0.5 rounded line-clamp-1 max-w-[140px]">${escapeHtml(t)}</span>`).join('')}
             </div>
           </div>
 
-          <!-- Title & organizer -->
-          <div class="flex items-start gap-3">
-            <img src="${logoUrl}" alt="" class="w-9 h-9 rounded-lg object-cover bg-zinc-800/80 ring-1 ring-inset ring-zinc-700/60 shrink-0" loading="lazy" onerror="this.onerror=null;this.src='${FALLBACK_LOGO}'"/>
-            <div class="min-w-0 flex-1">
-              <button type="button" class="btn-deep-intel text-left w-full">
-                <h3 class="text-sm font-semibold text-zinc-100 hover:text-white leading-snug line-clamp-2">${escapeHtml(h.title)}</h3>
-              </button>
-              <p class="text-xs text-zinc-500 mt-0.5 line-clamp-1">${escapeHtml(h.organizer)}</p>
-            </div>
+          <!-- Footer actions -->
+          <div class="flex items-center gap-2 pt-1">
+            <button type="button" class="btn-deep-intel flex-1 py-1.5 px-3 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] text-zinc-200 text-xs font-medium transition-colors">
+              Details
+            </button>
+            <a href="${regUrl}" target="_blank" rel="noopener noreferrer" class="py-1.5 px-3 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-medium transition-colors inline-flex items-center gap-1 shrink-0">
+              <span>Apply</span>
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25" />
+              </svg>
+            </a>
           </div>
-
-          <!-- Key figures -->
-          <div class="flex items-baseline justify-between gap-2 pt-2 border-t border-zinc-800/80">
-            <div>
-              <span class="block text-[10px] uppercase tracking-wider text-zinc-500">Prize</span>
-              <span class="text-sm font-semibold font-mono ${prizeText === 'TBA' ? 'text-zinc-500' : 'text-zinc-100'}">${escapeHtml(prizeText)}</span>
-            </div>
-            <div class="text-right">
-              <span class="block text-[10px] uppercase tracking-wider text-zinc-500">Closes in</span>
-              <span id="countdown-${escapeHtml(h.id)}" class="text-xs font-mono text-zinc-300">—</span>
-            </div>
-          </div>
-
-          <!-- Mode + location + tags -->
-          <div class="flex flex-wrap items-center gap-1.5">
-            <span class="text-[11px] font-mono text-zinc-400 bg-zinc-900 border border-zinc-800 px-2 py-0.5 rounded">${escapeHtml(h.mode)}</span>
-            ${displayTags.map(t => `<span class="text-[11px] text-zinc-400 bg-zinc-900/60 border border-zinc-800/70 px-2 py-0.5 rounded line-clamp-1 max-w-[140px]">${escapeHtml(t)}</span>`).join('')}
-          </div>
-        </div>
-
-        <!-- Footer actions -->
-        <div class="flex items-center gap-2 pt-1">
-          <button type="button" class="btn-deep-intel flex-1 py-1.5 px-3 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 text-xs font-medium transition-colors">
-            Details
-          </button>
-          <a href="${regUrl}" target="_blank" rel="noopener noreferrer" class="py-1.5 px-3 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-medium transition-colors inline-flex items-center gap-1 shrink-0">
-            <span>Apply</span>
-            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25" />
-            </svg>
-          </a>
         </div>
       </article>
     `;
@@ -521,10 +661,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const regUrl = safeUrl(h.registrationUrl);
     const logoUrl = safeUrl(h.logo) !== '#' ? safeUrl(h.logo) : FALLBACK_LOGO;
     const prizeText = formatPrizeDisplay(h);
+    const builders = formatCompactCount(h.participantsCount);
 
     return `
       <article id="card-${escapeHtml(h.id)}" class="event-card rounded-lg px-4 py-3 flex items-center gap-4">
-        <img src="${logoUrl}" alt="" class="w-8 h-8 rounded-md object-cover bg-zinc-800/80 ring-1 ring-inset ring-zinc-700/60 shrink-0" loading="lazy" onerror="this.onerror=null;this.src='${FALLBACK_LOGO}'"/>
+        <img src="${logoUrl}" alt="" class="w-8 h-8 rounded-md object-cover bg-zinc-800/80 ring-1 ring-inset ring-white/10 shrink-0" loading="lazy" onerror="this.onerror=null;this.src='${FALLBACK_LOGO}'"/>
 
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2">
@@ -541,11 +682,12 @@ document.addEventListener('DOMContentLoaded', () => {
             <span class="truncate">${escapeHtml(h.organizer)}</span>
             <span class="hidden sm:inline">·</span>
             <span class="hidden sm:inline font-mono">${escapeHtml(h.mode)}</span>
+            ${builders ? `<span class="hidden xl:inline">·</span><span class="hidden xl:inline font-mono">${builders} builders</span>` : ''}
           </div>
         </div>
 
         <div class="hidden md:block text-right w-24 shrink-0">
-          <span class="block text-xs font-mono font-medium ${prizeText === 'TBA' ? 'text-zinc-500' : 'text-zinc-100'}">${escapeHtml(prizeText)}</span>
+          <span class="block text-xs font-mono font-medium ${prizeText === 'TBA' ? 'text-zinc-500' : 'text-amber-400'}">${escapeHtml(prizeText)}</span>
         </div>
 
         <div class="hidden lg:block text-right w-28 shrink-0">
@@ -553,12 +695,12 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
 
         <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" class="btn-bookmark p-1.5 rounded-md ${isBookmarked ? 'text-amber-400 bg-zinc-900' : 'text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900'} transition-colors" title="Save to board" aria-label="Bookmark event">
+          <button type="button" class="btn-bookmark p-1.5 rounded-md ${isBookmarked ? 'text-amber-400 bg-white/[0.06]' : 'text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.05]'} transition-colors" title="Save to board" aria-label="Bookmark event">
             <svg class="w-3.5 h-3.5" fill="${isBookmarked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z" />
             </svg>
           </button>
-          <a href="${regUrl}" target="_blank" rel="noopener noreferrer" class="py-1 px-2.5 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 text-xs font-medium transition-colors">
+          <a href="${regUrl}" target="_blank" rel="noopener noreferrer" class="py-1 px-2.5 rounded-md bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-zinc-200 text-xs font-medium transition-colors">
             Open
           </a>
         </div>
@@ -596,12 +738,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const mins = Math.floor((diff % 3600000) / 60000);
       const secs = Math.floor((diff % 60000) / 1000);
 
-      if (days < 3) {
-        el.className = 'text-xs font-mono text-amber-400';
-      } else {
-        el.className = 'text-xs font-mono text-zinc-300';
-      }
-
+      el.className = days < 3 ? 'text-xs font-mono text-amber-400' : 'text-xs font-mono text-zinc-300';
       el.textContent = days > 0
         ? `${days}d ${String(hours).padStart(2, '0')}h ${String(mins).padStart(2, '0')}m`
         : `${String(hours).padStart(2, '0')}h ${String(mins).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s`;
@@ -612,29 +749,42 @@ document.addEventListener('DOMContentLoaded', () => {
     if (state.bookmarks.has(eventId)) {
       state.bookmarks.delete(eventId);
       if (state.kanban[eventId] === 'bookmarked') state.kanban[eventId] = 'none';
+      showToast('Removed from board');
     } else {
       state.bookmarks.add(eventId);
       if (!state.kanban[eventId] || state.kanban[eventId] === 'none') {
         state.kanban[eventId] = 'bookmarked';
       }
+      showToast('Saved to board');
     }
     saveState();
     updateBoardCount();
     renderGrid();
     if (state.activeView === 'kanban') renderKanban();
+    if (state.activeModalEventId === eventId) syncModalTrackControls();
   }
 
-  function updateKanbanStatus(eventId, newStatus) {
+  function updateKanbanStatus(eventId, newStatus, notify = true) {
     state.kanban[eventId] = newStatus;
     if (newStatus === 'none') {
       state.bookmarks.delete(eventId);
+      if (notify) showToast('Removed from board');
     } else {
       state.bookmarks.add(eventId);
+      const labels = {
+        bookmarked: 'Bookmarked',
+        applied: 'Applied',
+        building: 'Building',
+        submitted: 'Submitted',
+        won: 'Won / Done'
+      };
+      if (notify) showToast(`Moved to ${labels[newStatus] || newStatus}`);
     }
     saveState();
     updateBoardCount();
     renderGrid();
-    renderKanban();
+    if (state.activeView === 'kanban') renderKanban();
+    if (state.activeModalEventId === eventId) syncModalTrackControls();
   }
 
   function deleteCustomEvent(eventId) {
@@ -645,9 +795,12 @@ document.addEventListener('DOMContentLoaded', () => {
     saveState();
     updateBoardCount();
     renderHeaderStats();
+    renderSourcePills();
     populateTagFilterOptions();
+    renderSpotlight();
     renderGrid();
     if (state.activeView === 'kanban') renderKanban();
+    showToast('Deleted custom event');
   }
 
   function saveState() {
@@ -681,7 +834,7 @@ document.addEventListener('DOMContentLoaded', () => {
     elements.intelApplyBtn.classList.toggle('opacity-50', applyUrl === '#');
     elements.intelApplyBtn.classList.toggle('pointer-events-none', applyUrl === '#');
 
-    updateModalBookmarkBtnState();
+    syncModalTrackControls();
     renderIntelTabContent();
 
     elements.intelModal.classList.remove('hidden');
@@ -697,12 +850,18 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  function updateModalBookmarkBtnState() {
-    const isBookmarked = state.bookmarks.has(state.activeModalEventId);
-    elements.intelBookmarkBtn.textContent = isBookmarked ? 'Saved' : 'Bookmark';
-    elements.intelBookmarkBtn.className = isBookmarked
-      ? 'px-3 py-1.5 rounded-lg bg-zinc-800 text-amber-300 text-xs font-medium border border-zinc-700 transition-colors'
-      : 'px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-xs font-medium border border-zinc-800 transition-colors';
+  function syncModalTrackControls() {
+    const id = state.activeModalEventId;
+    const isBookmarked = state.bookmarks.has(id);
+    if (elements.intelBookmarkBtn) {
+      elements.intelBookmarkBtn.textContent = isBookmarked ? 'Saved' : 'Bookmark';
+      elements.intelBookmarkBtn.className = isBookmarked
+        ? 'px-3 py-1.5 rounded-lg bg-white/[0.08] text-amber-300 text-xs font-medium border border-amber-400/25 transition-colors'
+        : 'px-3 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-zinc-200 text-xs font-medium border border-white/[0.08] transition-colors';
+    }
+    if (elements.intelKanbanSelect) {
+      elements.intelKanbanSelect.value = state.kanban[id] || 'none';
+    }
   }
 
   function renderIntelTabContent() {
@@ -734,30 +893,30 @@ document.addEventListener('DOMContentLoaded', () => {
       html = `
         <div class="space-y-5">
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div class="bg-zinc-950/70 p-3.5 rounded-lg border border-zinc-800">
-              <span class="text-[10px] uppercase tracking-wider text-zinc-500 block">Prize pool</span>
-              <p class="text-base font-semibold font-mono text-zinc-100 mt-1">${escapeHtml(formatPrizeDisplay(h))}</p>
+            <div class="bg-[#09090c] p-3.5 rounded-xl border border-white/[0.07]">
+              <span class="text-[10px] font-mono uppercase tracking-wider text-zinc-500 block">Prize pool</span>
+              <p class="text-base font-semibold font-mono text-amber-400 mt-1">${escapeHtml(formatPrizeDisplay(h))}</p>
             </div>
-            <div class="bg-zinc-950/70 p-3.5 rounded-lg border border-zinc-800">
-              <span class="text-[10px] uppercase tracking-wider text-zinc-500 block">Team size</span>
+            <div class="bg-[#09090c] p-3.5 rounded-xl border border-white/[0.07]">
+              <span class="text-[10px] font-mono uppercase tracking-wider text-zinc-500 block">Team size</span>
               <p class="text-sm font-medium font-mono text-zinc-200 mt-1.5">${escapeHtml(elig.teamSizeMin ?? 1)}–${escapeHtml(elig.teamSizeMax ?? 4)}</p>
             </div>
-            <div class="bg-zinc-950/70 p-3.5 rounded-lg border border-zinc-800">
-              <span class="text-[10px] uppercase tracking-wider text-zinc-500 block">Deadline</span>
+            <div class="bg-[#09090c] p-3.5 rounded-xl border border-white/[0.07]">
+              <span class="text-[10px] font-mono uppercase tracking-wider text-zinc-500 block">Deadline</span>
               <p class="text-xs font-medium font-mono text-zinc-200 mt-1.5">${escapeHtml(formatDateReadable(timelines.submissionDeadline))}</p>
             </div>
-            <div class="bg-zinc-950/70 p-3.5 rounded-lg border border-zinc-800">
-              <span class="text-[10px] uppercase tracking-wider text-zinc-500 block">Registered</span>
+            <div class="bg-[#09090c] p-3.5 rounded-xl border border-white/[0.07]">
+              <span class="text-[10px] font-mono uppercase tracking-wider text-zinc-500 block">Builders</span>
               <p class="text-sm font-medium font-mono text-zinc-200 mt-1.5">${h.participantsCount ? Number(h.participantsCount).toLocaleString() : '—'}</p>
             </div>
           </div>
 
           <div class="space-y-2">
-            <h4 class="text-xs font-medium text-zinc-400">Summary</h4>
+            <h4 class="text-xs font-mono uppercase tracking-wider text-zinc-500">Summary</h4>
             <p class="text-sm text-zinc-200 leading-relaxed">${escapeHtml(h.shortTeaser)}</p>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-2 border-t border-zinc-800">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs pt-3 border-t border-white/[0.07]">
             <div>
               <span class="text-zinc-500 block">Eligibility</span>
               <span class="text-zinc-200 mt-0.5 block">${escapeHtml(roles)}${elig.studentOnly ? ' (Students only)' : ''}</span>
@@ -776,14 +935,14 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (state.activeModalTab === 'tracks') {
       const tracks = Array.isArray(h.tracks) ? h.tracks : [];
       html = tracks.length === 0
-        ? `<div class="p-8 text-center text-xs text-zinc-500 border border-zinc-800 rounded-lg bg-zinc-950/40">No separate tracks listed in the public feed. Open the official listing for full track and bounty details.</div>`
+        ? `<div class="p-8 text-center text-xs text-zinc-500 border border-white/[0.07] rounded-xl bg-[#09090c]">No separate tracks listed in the public feed. Open the official listing for full track and bounty details.</div>`
         : `
           <div class="space-y-3">
             ${tracks.map(t => `
-              <div class="bg-zinc-950/60 border border-zinc-800 rounded-lg p-4 space-y-2">
+              <div class="bg-[#09090c] border border-white/[0.07] rounded-xl p-4 space-y-2">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                   <h4 class="text-sm font-medium text-zinc-100">${escapeHtml(t.title)}</h4>
-                  <span class="text-xs font-mono text-zinc-300 bg-zinc-900 border border-zinc-800 px-2 py-0.5 rounded self-start">${escapeHtml(t.prize)}</span>
+                  <span class="text-xs font-mono text-amber-400 bg-white/[0.03] border border-white/[0.07] px-2 py-0.5 rounded self-start">${escapeHtml(t.prize)}</span>
                 </div>
                 <p class="text-xs text-zinc-400 leading-relaxed">${escapeHtml(t.problemStatement)}</p>
               </div>
@@ -793,26 +952,26 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (state.activeModalTab === 'rules') {
       html = `
         <div class="space-y-3 text-xs">
-          <div class="bg-zinc-950/60 border border-zinc-800 rounded-lg p-4 space-y-1">
+          <div class="bg-[#09090c] border border-white/[0.07] rounded-xl p-4 space-y-1">
             <span class="text-zinc-500">Repository & submission</span>
             <p class="text-zinc-200">${escapeHtml(rules.repoRequirement || 'Follow submission rules on the official event page.')}</p>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div class="bg-zinc-950/60 border border-zinc-800 rounded-lg p-3.5">
+            <div class="bg-[#09090c] border border-white/[0.07] rounded-xl p-3.5">
               <span class="text-zinc-500 block">Demo video</span>
               <span class="text-zinc-200 font-medium mt-1 block">${rules.demoVideoMaxSecs ? `Max ${escapeHtml(rules.demoVideoMaxSecs)}s` : 'Check rules'}</span>
             </div>
-            <div class="bg-zinc-950/60 border border-zinc-800 rounded-lg p-3.5">
+            <div class="bg-[#09090c] border border-white/[0.07] rounded-xl p-3.5">
               <span class="text-zinc-500 block">Live URL</span>
               <span class="text-zinc-200 font-medium mt-1 block">${rules.liveUrlRequired === true ? 'Required' : rules.liveUrlRequired === false ? 'Optional' : 'Check rules'}</span>
             </div>
-            <div class="bg-zinc-950/60 border border-zinc-800 rounded-lg p-3.5">
+            <div class="bg-[#09090c] border border-white/[0.07] rounded-xl p-3.5">
               <span class="text-zinc-500 block">Slide deck</span>
               <span class="text-zinc-200 font-medium mt-1 block">${rules.slideDeckRequired === true ? 'Required' : rules.slideDeckRequired === false ? 'Optional' : 'Check rules'}</span>
             </div>
           </div>
           ${rules.codeFreshness ? `
-            <div class="bg-zinc-950/60 border border-zinc-800 rounded-lg p-4 space-y-1">
+            <div class="bg-[#09090c] border border-white/[0.07] rounded-xl p-4 space-y-1">
               <span class="text-zinc-500">Code freshness</span>
               <p class="text-zinc-300">${escapeHtml(rules.codeFreshness)}</p>
             </div>
@@ -823,12 +982,12 @@ document.addEventListener('DOMContentLoaded', () => {
       const proTips = Array.isArray(playbook.proTips) ? playbook.proTips : [];
       html = `
         <div class="space-y-4 text-xs">
-          <div class="bg-zinc-950/60 border border-zinc-800 rounded-lg p-4 space-y-1">
+          <div class="bg-[#09090c] border border-white/[0.07] rounded-xl p-4 space-y-1">
             <span class="text-zinc-500">Suggested stack</span>
             <p class="text-zinc-200 font-mono">${escapeHtml(playbook.techStackRecommendation || 'Check sponsor requirements on the event page.')}</p>
           </div>
           ${proTips.length > 0 ? `
-            <div class="bg-zinc-950/60 border border-zinc-800 rounded-lg p-4 space-y-2">
+            <div class="bg-[#09090c] border border-white/[0.07] rounded-xl p-4 space-y-2">
               <span class="text-zinc-500">Submission checklist</span>
               <ul class="space-y-2 text-zinc-300 list-disc list-inside leading-relaxed">
                 ${proTips.map(tip => `<li>${escapeHtml(tip)}</li>`).join('')}
@@ -914,7 +1073,6 @@ document.addEventListener('DOMContentLoaded', () => {
         doc.line(margin, y, pageWidth - margin, y);
         y += 18;
 
-        // Key meta grid
         doc.setFillColor(244, 244, 245);
         doc.roundedRect(margin, y, contentWidth, 44, 4, 4, 'F');
         doc.setFont('helvetica', 'bold');
@@ -923,7 +1081,7 @@ document.addEventListener('DOMContentLoaded', () => {
         doc.text('PRIZE POOL', margin + 12, y + 15);
         doc.text('TEAM SIZE', margin + 140, y + 15);
         doc.text('DEADLINE', margin + 250, y + 15);
-        doc.text('REGISTERED', margin + 390, y + 15);
+        doc.text('BUILDERS', margin + 390, y + 15);
 
         doc.setFontSize(10);
         doc.setTextColor(9, 9, 11);
@@ -984,6 +1142,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const fileName = `${sanitizePdfText(h.title).replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '') || 'Hackathon'}_Brief.pdf`;
         doc.save(fileName);
+        showToast('Exported PDF brief');
       } else {
         window.print();
       }
@@ -1013,26 +1172,29 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!colEl) return;
 
       const items = state.hackathons.filter(h => state.kanban[h.id] === key);
-      if (countEl) countEl.textContent = items.length;
+      const colUsd = items.reduce((acc, h) => acc + getNormalizedUsdPrize(h), 0);
+      if (countEl) {
+        countEl.textContent = colUsd > 0 ? `${items.length} · ${formatCompactUsd(colUsd)}` : String(items.length);
+      }
 
       if (items.length === 0) {
-        colEl.innerHTML = `<div class="py-6 text-center text-[11px] text-zinc-600">Empty</div>`;
+        colEl.innerHTML = `<div class="kanban-empty rounded-lg py-7 text-center text-[11px] text-zinc-600">No events</div>`;
         return;
       }
 
       colEl.innerHTML = items.map(h => `
-        <div class="bg-zinc-950/70 p-3 rounded-lg border border-zinc-800 space-y-2 hover:border-zinc-700 transition-colors">
+        <div class="bg-[#09090c] p-3 rounded-lg border border-white/[0.08] space-y-2 hover:border-white/[0.16] transition-colors">
           <button type="button" data-open-id="${escapeHtml(h.id)}" class="btn-kanban-open flex items-start gap-2 w-full text-left">
-            <img src="${safeUrl(h.logo) !== '#' ? safeUrl(h.logo) : FALLBACK_LOGO}" alt="" class="w-5 h-5 rounded object-cover bg-zinc-900 border border-zinc-800 shrink-0 mt-0.5" onerror="this.onerror=null;this.src='${FALLBACK_LOGO}'"/>
+            <img src="${safeUrl(h.logo) !== '#' ? safeUrl(h.logo) : FALLBACK_LOGO}" alt="" class="w-5 h-5 rounded object-cover bg-zinc-800/80 ring-1 ring-inset ring-white/10 shrink-0 mt-0.5" onerror="this.onerror=null;this.src='${FALLBACK_LOGO}'"/>
             <span class="text-xs font-medium text-zinc-200 hover:text-white line-clamp-2 flex-1 leading-snug">${escapeHtml(h.title)}</span>
           </button>
 
           <div class="flex items-center justify-between text-[11px] font-mono text-zinc-500">
-            <span class="text-zinc-300">${escapeHtml(formatPrizeDisplay(h))}</span>
+            <span class="${h.totalPrizePool ? 'text-amber-400' : 'text-zinc-500'}">${escapeHtml(formatPrizeDisplay(h))}</span>
             <span>${escapeHtml(h.source)}</span>
           </div>
 
-          <select data-kanban-id="${escapeHtml(h.id)}" class="kanban-status-select w-full bg-zinc-900 text-zinc-300 text-[11px] rounded-md px-2 py-1 border border-zinc-800 focus:outline-none focus:border-zinc-600">
+          <select data-kanban-id="${escapeHtml(h.id)}" class="kanban-status-select w-full bg-[#121216] text-zinc-300 text-[11px] rounded-md px-2 py-1 border border-white/[0.07] focus:outline-none focus:border-white/25">
             ${categories.map(c => `<option value="${c.key}" ${c.key === key ? 'selected' : ''}>${c.label}</option>`).join('')}
             <option value="none">Remove</option>
           </select>
@@ -1059,50 +1221,52 @@ document.addEventListener('DOMContentLoaded', () => {
     state.selectedTag = 'all';
 
     elements.searchInput.value = '';
-    elements.sourceFilter.value = 'all';
     elements.modeFilter.value = 'all';
     elements.tagFilter.value = 'all';
+    if (elements.statusTabsSelect) elements.statusTabsSelect.value = 'all';
 
     elements.statusTabs.querySelectorAll('.status-tab-btn').forEach(b => {
       if (b.dataset.status === 'all') {
-        b.className = 'status-tab-btn px-3 py-1 text-xs font-medium rounded-md bg-zinc-100 text-zinc-950 transition-colors';
+        b.className = 'status-tab-btn px-2.5 py-1 text-xs font-medium rounded-md bg-white/[0.1] text-zinc-100 transition-colors';
       } else {
-        b.className = 'status-tab-btn px-3 py-1 text-xs font-medium rounded-md text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900 border border-transparent hover:border-zinc-800 transition-colors inline-flex items-center space-x-1.5';
+        b.className = 'status-tab-btn px-2.5 py-1 text-xs font-medium rounded-md text-zinc-400 hover:text-zinc-100 transition-colors inline-flex items-center space-x-1.5';
       }
     });
 
+    renderSourcePills();
+    renderSpotlight();
     renderGrid();
   }
 
   function setupEventListeners() {
     elements.searchInput.addEventListener('input', (e) => {
       state.searchQuery = e.target.value;
+      renderSpotlight();
       renderGrid();
     });
 
     elements.statusTabs.querySelectorAll('.status-tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         elements.statusTabs.querySelectorAll('.status-tab-btn').forEach(b => {
-          b.className = 'status-tab-btn px-3 py-1 text-xs font-medium rounded-md text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900 border border-transparent hover:border-zinc-800 transition-colors inline-flex items-center space-x-1.5';
+          b.className = 'status-tab-btn px-2.5 py-1 text-xs font-medium rounded-md text-zinc-400 hover:text-zinc-100 transition-colors inline-flex items-center space-x-1.5';
         });
-        btn.className = 'status-tab-btn px-3 py-1 text-xs font-medium rounded-md bg-zinc-100 text-zinc-950 transition-colors inline-flex items-center space-x-1.5';
+        btn.className = 'status-tab-btn px-2.5 py-1 text-xs font-medium rounded-md bg-white/[0.1] text-zinc-100 transition-colors inline-flex items-center space-x-1.5';
         state.selectedStatus = btn.dataset.status || 'all';
+        if (elements.statusTabsSelect) elements.statusTabsSelect.value = state.selectedStatus;
+        renderSpotlight();
         renderGrid();
       });
     });
 
-    elements.sourceFilter.addEventListener('change', (e) => {
-      state.selectedSource = e.target.value;
-      renderGrid();
-    });
-
     elements.modeFilter.addEventListener('change', (e) => {
       state.selectedMode = e.target.value;
+      renderSpotlight();
       renderGrid();
     });
 
     elements.tagFilter.addEventListener('change', (e) => {
       state.selectedTag = e.target.value;
+      renderSpotlight();
       renderGrid();
     });
 
@@ -1165,9 +1329,17 @@ document.addEventListener('DOMContentLoaded', () => {
     elements.intelBookmarkBtn.addEventListener('click', () => {
       if (state.activeModalEventId) {
         toggleBookmark(state.activeModalEventId);
-        updateModalBookmarkBtnState();
+        syncModalTrackControls();
       }
     });
+
+    if (elements.intelKanbanSelect) {
+      elements.intelKanbanSelect.addEventListener('change', (e) => {
+        if (state.activeModalEventId) {
+          updateKanbanStatus(state.activeModalEventId, e.target.value);
+        }
+      });
+    }
 
     if (elements.exportPdfBtn) {
       elements.exportPdfBtn.addEventListener('click', exportEventDossierPDF);
@@ -1230,10 +1402,13 @@ document.addEventListener('DOMContentLoaded', () => {
       saveState();
 
       renderHeaderStats();
+      renderSourcePills();
       populateTagFilterOptions();
+      renderSpotlight();
       renderGrid();
       toggleAddEventModal(false);
       elements.addEventForm.reset();
+      showToast(`Added "${title}"`);
     });
   }
 
@@ -1242,7 +1417,7 @@ document.addEventListener('DOMContentLoaded', () => {
     elements.viewRadar.classList.add('hidden');
     elements.viewKanban.classList.add('hidden');
 
-    const activeNav = 'px-3 py-1 rounded-md text-xs font-medium bg-zinc-800 text-zinc-100 transition-colors flex items-center space-x-1.5';
+    const activeNav = 'px-3 py-1 rounded-md text-xs font-medium bg-white/[0.1] text-zinc-100 transition-colors flex items-center space-x-1.5';
     const inactiveNav = 'px-3 py-1 rounded-md text-xs font-medium text-zinc-400 hover:text-zinc-200 transition-colors flex items-center space-x-1.5';
 
     if (viewName === 'radar') {
