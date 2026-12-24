@@ -5,7 +5,7 @@
 ![Hackathon Hunters Banner](assets/banner.jpg)
 
 [![Live Website](https://img.shields.io/badge/Live%20Radar-hackathon--hunters.vercel.app-0284c7?style=for-the-badge&logo=vercel)](https://hackathon-hunters.vercel.app)
-[![30-Min Auto-Update](https://img.shields.io/badge/Automation-Every%2030%20Min%20(24%2F7)-10b981?style=for-the-badge&logo=github-actions)](https://github.com/ByteBySway/hackathon-hunters/actions)
+[![Hourly Auto-Update](https://img.shields.io/badge/Automation-Every%20Hour%20(24%2F7)-10b981?style=for-the-badge&logo=github-actions)](https://github.com/ByteBySway/hackathon-hunters/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-amber.svg?style=for-the-badge)](LICENSE)
 
 **Unbiased, Automated Deep-Research Intelligence for Hackers & Builders Across 10+ Global Platforms**
@@ -19,7 +19,7 @@
 ## ⚡ Core Features
 
 - **Live Multi-Source Indexing**: Automatically fetches real open and upcoming hackathons from **Devpost**, **Unstop**, and **Devfolio** public APIs (with safe fallback if an upstream source is temporarily unavailable).
-- **Automated 30-Min Cloud Schedule**: GitHub Actions runs [`lily_updater.js`](lily_updater.js) every 30 minutes, validates the dataset with `npm test`, commits changes to `data.js`, and triggers Vercel deployments.
+- **Automated Hourly Cloud Schedule**: GitHub Actions runs [`lily_updater.js`](lily_updater.js) every hour at `:17 UTC` (off-peak to reduce GitHub cron throttling), validates the dataset with `npm test`, commits changes to `data.js`, and triggers Vercel deployments.
 - **Clean, Fast Interface**: Restrained dark UI with Grid and List views, source/format/theme filters, normalized prize pools (USD/INR/EUR/GBP), keyboard search (`/`), and live ticking countdowns.
 - **Local Tracking Board**: Bookmark events and move them across Bookmarked, Applied, Building, Submitted, and Won/Done — persisted in `localStorage`.
 - **PDF Brief Export**: Generate downloadable PDF briefs via jsPDF with a printable HTML fallback.
@@ -31,7 +31,7 @@
 
 ```mermaid
 graph TD
-    A["GitHub Actions Cron (*/30 * * * *)"] -->|"node lily_updater.js"| B["Live Aggregator"]
+    A["GitHub Actions Cron (17 * * * *)"] -->|"node lily_updater.js"| B["Live Aggregator"]
     B -->|"Public APIs"| C["Devpost · Unstop · Devfolio"]
     C -->|"Normalize & Deduplicate"| D["data.js"]
     D -->|"npm test (validate.js)"| E["GitHub main"]
@@ -58,7 +58,7 @@ hackathon-hunters/
 ├── LICENSE                      # MIT License
 ├── .github/
 │   └── workflows/
-│       └── lily_auto_update.yml # 30-Min Automated GitHub Actions Cloud Pipeline
+│       └── lily_auto_update.yml # Hourly Automated GitHub Actions Cloud Pipeline
 └── assets/
     ├── logo.jpg                 # Brand Logo
     └── banner.jpg               # Hero Banner Image

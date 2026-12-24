@@ -2,8 +2,8 @@ name: Lily Hackathon Auto-Updater Engine
 
 on:
   schedule:
-    # Automatically triggers EVERY 30 MINUTES (e.g. 10:00, 10:30, 11:00...)
-    - cron: '*/30 * * * *'
+    # Runs once every hour at :17 UTC (off-peak minute to reduce GitHub Actions cron throttling)
+    - cron: '17 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -16,6 +16,7 @@ concurrency:
 jobs:
   update-hackathons:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -37,8 +38,9 @@ jobs:
           git config user.email "ByteBySway@users.noreply.github.com"
           git add data.js
           if ! git diff --cached --quiet; then
-            git commit --author="ByteBySway <ByteBySway@users.noreply.github.com>" -m "chore(lily): 30-min automated hackathon dataset update [skip ci]"
-            git push
+            git commit --author="ByteBySway <ByteBySway@users.noreply.github.com>" -m "chore(lily): hourly automated hackathon dataset update [skip ci]"
+            git pull --rebase origin main
+            git push origin main
           else
             echo "No dataset changes to commit."
           fi
