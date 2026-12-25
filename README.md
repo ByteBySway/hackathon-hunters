@@ -1,16 +1,19 @@
-# 📡 Hackathon Hunters — Global Deep-Research Radar
-
 <div align="center">
 
-![Hackathon Hunters Banner](assets/banner.jpg)
+<a href="https://hackathon-hunters.vercel.app">
+  <img src="assets/banner.jpg" alt="Hackathon Hunters — Live Hackathon Index" width="100%" />
+</a>
 
-[![Live Website](https://img.shields.io/badge/Live%20Radar-hackathon--hunters.vercel.app-0284c7?style=for-the-badge&logo=vercel)](https://hackathon-hunters.vercel.app)
-[![Hourly Auto-Update](https://img.shields.io/badge/Automation-Every%20Hour%20(24%2F7)-10b981?style=for-the-badge&logo=github-actions)](https://github.com/ByteBySway/hackathon-hunters/actions)
-[![License: MIT](https://img.shields.io/badge/License-MIT-amber.svg?style=for-the-badge)](LICENSE)
+<br />
+<br />
 
-**Unbiased, Automated Deep-Research Intelligence for Hackers & Builders Across 10+ Global Platforms**
+[![Live Index](https://img.shields.io/badge/Live%20Index-hackathon--hunters.vercel.app-09090b?style=flat-square&logo=vercel&logoColor=white)](https://hackathon-hunters.vercel.app)
+[![Hourly Sync](https://img.shields.io/badge/Sync-Hourly%20(17%20*%20*%20*%20*)-10b981?style=flat-square&logo=github-actions&logoColor=white)](https://github.com/ByteBySway/hackathon-hunters/actions)
+[![License: MIT](https://img.shields.io/badge/License-MIT-f59e0b?style=flat-square)](LICENSE)
 
-[🌐 View Live Radar](https://hackathon-hunters.vercel.app) • [📋 My Hunt Board](https://hackathon-hunters.vercel.app) • [📄 Export PDF Dossiers](https://hackathon-hunters.vercel.app)
+**Live, automated index of open and upcoming hackathons across Devpost, Unstop, Devfolio, HackerEarth, and HackClub.**
+
+[Open Live Index](https://hackathon-hunters.vercel.app) · [Tracking Board](https://hackathon-hunters.vercel.app/board) · [Actions Status](https://github.com/ByteBySway/hackathon-hunters/actions)
 
 </div>
 
